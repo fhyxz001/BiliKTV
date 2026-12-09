@@ -35,9 +35,10 @@ import com.biliktv.ui.screens.FolderSelectionScreen
 import com.biliktv.ui.screens.KtvHallScreen
 import com.biliktv.ui.screens.PlayerFullscreenScreen
 import com.biliktv.ui.screens.QrLoginScreen
+import com.biliktv.ui.theme.AnimeStageBackdrop
 import com.biliktv.ui.theme.BiliKtvTheme
+import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
-import com.biliktv.ui.theme.KtvStageBackgroundBrush
 
 class MainActivity : ComponentActivity() {
 
@@ -101,18 +102,22 @@ private fun BiliKtvApp(
 
     when (uiState.screen) {
         AppScreen.SPLASH_CHECKING -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(KtvStageBackgroundBrush),
-                contentAlignment = Alignment.Center
+            AnimeStageBackdrop(
+                backgroundResId = R.drawable.bg_anime_idol_lounge,
+                scrimLeftAlpha = 0.72f,
+                scrimRightAlpha = 0.72f
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = KtvColors.Gold)
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    BiliTvMascotIcon(size = 82.dp)
+                    Spacer(Modifier.height(16.dp))
+                    CircularProgressIndicator(color = KtvColors.BiliPinkLight)
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "BiliKTV 点歌台启动中...",
-                        color = KtvColors.Gold,
+                        text = "BiliKTV 粉色二次元点歌台启动中...",
+                        color = KtvColors.BiliPinkLight,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )

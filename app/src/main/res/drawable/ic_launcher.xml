@@ -4,25 +4,37 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Deep KTV midnight background -->
+    <!-- Bilibili Pink ACG Background -->
     <path
-        android:fillColor="#111328"
+        android:fillColor="#FB7299"
         android:pathData="M0,0h108v108h-108z" />
-    <!-- Neon pink/gold stage ring -->
+    <!-- Soft inner highlight -->
+    <path
+        android:fillColor="#FF8FB0"
+        android:pathData="M18,22 Q54,14 90,22 Q94,54 90,86 Q54,94 18,86 Q14,54 18,22 Z" />
+    <!-- Cute Little TV Antennas -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FF3B8B"
-        android:strokeWidth="4"
-        android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z" />
-    <!-- Microphone head -->
-    <path
-        android:fillColor="#FFD166"
-        android:pathData="M45,32 C45,27 49,23 54,23 C59,23 63,27 63,32 L63,48 C63,53 59,57 54,57 C49,57 45,53 45,48 Z" />
-    <!-- Mic stand / arc -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#00E5FF"
-        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
         android:strokeLineCap="round"
-        android:pathData="M37,48 C37,59 44.5,66 54,66 C63.5,66 71,59 71,48 M54,66 L54,80 M42,80 L66,80" />
+        android:pathData="M36,24 L46,35 M72,24 L62,35" />
+    <!-- Little TV Frame -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,35 L84,35 Q90,35 90,41 L90,77 Q90,83 84,83 L24,83 Q18,83 18,77 L18,41 Q18,35 24,35 Z" />
+    <!-- Screen -->
+    <path
+        android:fillColor="#261438"
+        android:pathData="M26,42 L82,42 Q84,42 84,44 L84,74 Q84,76 82,76 L26,76 Q24,76 24,74 L24,44 Q24,42 26,42 Z" />
+    <!-- KTV Microphone in Screen -->
+    <path
+        android:fillColor="#FB7299"
+        android:pathData="M49,47 C49,44 51,43 54,43 C57,43 59,44 59,47 L59,56 C59,59 57,61 54,61 C51,61 49,59 49,56 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00AEEC"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M44,56 C44,62 48.5,66 54,66 C59.5,66 64,62 64,56 M54,66 L54,72 M47,72 L61,72" />
 </vector>

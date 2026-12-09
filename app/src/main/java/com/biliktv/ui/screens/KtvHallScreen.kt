@@ -79,15 +79,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.biliktv.R
 import com.biliktv.data.model.KtvSongItem
 import com.biliktv.data.model.QueueEntry
 import com.biliktv.data.model.VideoPart
 import com.biliktv.ui.HallSection
 import com.biliktv.ui.KtvUiState
 import com.biliktv.ui.MultiPartDialogState
+import com.biliktv.ui.theme.AnimeStageBackdrop
+import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
-import com.biliktv.ui.theme.KtvStageBackgroundBrush
 import com.biliktv.util.SongTitleParser
 
 @Composable
@@ -164,10 +166,10 @@ fun KtvHallScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(KtvStageBackgroundBrush)
+    AnimeStageBackdrop(
+        backgroundResId = R.drawable.bg_anime_ktv_stage,
+        scrimLeftAlpha = 0.80f,
+        scrimRightAlpha = 0.50f
     ) {
         Column(
             modifier = Modifier
@@ -207,9 +209,9 @@ fun KtvHallScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0x6612172E))
-                        .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0x9E1E0F2D))
+                        .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
                         .padding(16.dp)
                 ) {
                     when {
@@ -417,26 +419,13 @@ private fun HallTopBar(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Brush.linearGradient(listOf(KtvColors.NeonPink, KtvColors.Amber))),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Mic,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            BiliTvMascotIcon(size = 40.dp)
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "BiliKTV",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = KtvColors.Gold
+                color = KtvColors.BiliPinkLight
             )
 
             Spacer(Modifier.width(14.dp))
@@ -603,11 +592,11 @@ private fun HallLeftRail(
 ) {
     Column(
         modifier = Modifier
-            .width(188.dp)
+            .width(192.dp)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(0x8812172E))
-            .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xAD1E0F2D))
+            .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -807,9 +796,9 @@ private fun KtvSongCard(
     val scale by animateFloatAsState(if (isFocused) 1.035f else 1f, label = "song_scale")
     val borderColor by animateColorAsState(
         when {
-            isFocused -> KtvColors.Gold
-            queuedCount > 0 -> KtvColors.NeonCyan
-            else -> Color(0x28FFFFFF)
+            isFocused -> KtvColors.BiliPinkLight
+            queuedCount > 0 -> KtvColors.BiliBlue
+            else -> Color(0x38FB7299)
         },
         label = "song_border"
     )
@@ -854,13 +843,17 @@ private fun KtvSongCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xCC0A0D18))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xDCFB7299), Color(0xDCD64572))
+                            )
+                        )
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = "%03d".format(song.indexNumber),
-                        color = KtvColors.Gold,
+                        color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -1427,9 +1420,9 @@ private fun HallBottomControlDock(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xB312162C))
-            .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xCC1E0E2D))
+            .border(1.dp, KtvColors.BiliPink.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

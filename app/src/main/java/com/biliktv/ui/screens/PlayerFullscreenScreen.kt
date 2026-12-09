@@ -281,7 +281,7 @@ fun PlayerFullscreenScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xDD080B16), Color.Transparent)
+                            listOf(Color(0xDD180B24), Color.Transparent)
                         )
                     )
                     .padding(horizontal = 32.dp, vertical = 18.dp),
@@ -472,7 +472,7 @@ fun PlayerFullscreenScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xE6080B16))
+                            listOf(Color.Transparent, Color(0xE6180B24))
                         )
                     )
                     .padding(horizontal = 32.dp, vertical = 18.dp)
@@ -590,8 +590,8 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .width(420.dp)
                     .fillMaxHeight()
-                    .background(Color(0xF00D1124))
-                    .border(1.dp, Color(0x33FFD166))
+                    .background(Color(0xF01C0E2A))
+                    .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.55f))
                     .padding(20.dp)
             ) {
                 Row(
