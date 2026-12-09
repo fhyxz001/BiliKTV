@@ -1,0 +1,787 @@
+package com.biliktv.ui.screens
+
+import android.view.KeyEvent
+import android.view.ViewGroup
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.biliktv.data.model.AudioChannelMode
+import com.biliktv.ui.KtvUiState
+import com.biliktv.ui.theme.KtvColors
+import com.biliktv.ui.theme.KtvFocusableSurface
+import com.biliktv.util.SongTitleParser
+import kotlinx.coroutines.delay
+
+@OptIn(UnstableApi::class)
+@Composable
+fun PlayerFullscreenScreen(
+    exoPlayer: ExoPlayer,
+    uiState: KtvUiState,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    channelMode: AudioChannelMode,
+    onTogglePlayPause: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onSeekBy: (Long) -> Unit,
+    onReplay: () -> Unit,
+    onNextSong: () -> Unit,
+    onPreviousSong: () -> Unit,
+    onCycleChannel: () -> Unit,
+    onCycleLoopMode: () -> Unit,
+    onSwitchQuality: (Int) -> Unit,
+    onBackToHall: () -> Unit,
+    onPlayQueueIndex: (Int) -> Unit,
+    onMoveQueueNext: (String) -> Unit,
+    onRemoveFromQueue: (String) -> Unit,
+    onRetry: () -> Unit,
+    onRandomSong: () -> Unit
+) {
+    var hudVisible by remember { mutableStateOf(true) }
+    var showQueueDrawer by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
+    var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var seekFlashText by remember { mutableStateOf<String?>(null) }
+
+    val rootFocusRequester = remember { FocusRequester() }
+    val playPauseFocusRequester = remember { FocusRequester() }
+
+    fun touchHud() {
+        lastInteractionTime = System.currentTimeMillis()
+        hudVisible = true
+    }
+
+    // Auto-hide HUD after 5 seconds of inactivity
+    LaunchedEffect(hudVisible, lastInteractionTime, showQueueDrawer, showQualityDialog, isPlaying) {
+        if (hudVisible && !showQueueDrawer && !showQualityDialog && isPlaying) {
+            delay(5000L)
+            if (System.currentTimeMillis() - lastInteractionTime >= 4800L) {
+                hudVisible = false
+            }
+        }
+    }
+
+    // Focus Play/Pause when HUD opens; focus root container when HUD hides so key events still arrive
+    LaunchedEffect(hudVisible, showQueueDrawer, showQualityDialog) {
+        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+            runCatching { rootFocusRequester.requestFocus() }
+        } else if (hudVisible && !showQueueDrawer && !showQualityDialog) {
+            runCatching { playPauseFocusRequester.requestFocus() }
+        }
+    }
+
+    // Auto-clear seek flash text
+    LaunchedEffect(seekFlashText) {
+        if (seekFlashText != null) {
+            delay(1200L)
+            seekFlashText = null
+        }
+    }
+
+    val currentQualityLabel = remember(uiState.availableQualities, uiState.selectedQn) {
+        uiState.availableQualities.firstOrNull { it.qn == uiState.selectedQn }?.label ?: "高清"
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(rootFocusRequester)
+            .focusable()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if (showQueueDrawer) {
+                    showQueueDrawer = false
+                } else if (showQualityDialog) {
+                    showQualityDialog = false
+                } else if (hudVisible) {
+                    hudVisible = false
+                } else {
+                    touchHud()
+                }
+            }
+            .onPreviewKeyEvent { keyEvent ->
+                val native = keyEvent.nativeKeyEvent
+                if (native.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+
+                when (native.keyCode) {
+                    KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
+                        when {
+                            showQualityDialog -> showQualityDialog = false
+                            showQueueDrawer -> showQueueDrawer = false
+                            hudVisible -> hudVisible = false
+                            else -> onBackToHall()
+                        }
+                        true
+                    }
+
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
+                        onTogglePlayPause()
+                        touchHud()
+                        true
+                    }
+
+                    KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                        onNextSong()
+                        touchHud()
+                        true
+                    }
+
+                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                        onPreviousSong()
+                        touchHud()
+                        true
+                    }
+
+                    KeyEvent.KEYCODE_MENU -> {
+                        touchHud()
+                        true
+                    }
+
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                            onSeekBy(-10_000L)
+                            seekFlashText = "快退 10 秒"
+                            true
+                        } else {
+                            lastInteractionTime = System.currentTimeMillis()
+                            false
+                        }
+                    }
+
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                            onSeekBy(10_000L)
+                            seekFlashText = "快进 10 秒"
+                            true
+                        } else {
+                            lastInteractionTime = System.currentTimeMillis()
+                            false
+                        }
+                    }
+
+                    KeyEvent.KEYCODE_DPAD_UP,
+                    KeyEvent.KEYCODE_DPAD_DOWN,
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER -> {
+                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                            touchHud()
+                            true
+                        } else {
+                            lastInteractionTime = System.currentTimeMillis()
+                            false
+                        }
+                    }
+
+                    else -> false
+                }
+            }
+    ) {
+        // 1. Video Surface
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = exoPlayer
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    keepScreenOn = true
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            },
+            update = { view ->
+                if (view.player !== exoPlayer) {
+                    view.player = exoPlayer
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // 2. Classic Top KTV Marquee Bar (shown on HUD open OR during song-switch banner)
+        val showTopBar = hudVisible || !uiState.bannerNotification.isNullOrBlank()
+        AnimatedVisibility(
+            visible = showTopBar,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xDD080B16), Color.Transparent)
+                        )
+                    )
+                    .padding(horizontal = 32.dp, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(KtvColors.NeonPink)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "正在演唱",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = uiState.bannerNotification
+                            ?: "《${uiState.currentEntry?.effectiveTitle.orEmpty()}》",
+                        color = KtvColors.Gold,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(20.dp))
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x8814182D))
+                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "下一首：",
+                        color = KtvColors.NeonCyan,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = uiState.nextEntry?.effectiveTitle ?: "已到最后一首，快去点歌台加歌",
+                        color = KtvColors.TextPrimary,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // 3. Loading / Resolving / Seek Flash Center Feedback
+        if (uiState.isResolvingPlayback || isBuffering) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xBB090C18))
+                    .padding(horizontal = 28.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(color = KtvColors.Gold)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = if (uiState.isResolvingPlayback) "正在解析 B站高清视频流..." else "缓冲中...",
+                    color = KtvColors.TextPrimary,
+                    fontSize = 15.sp
+                )
+            }
+        }
+
+        if (!seekFlashText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xCC090C18))
+                    .border(1.dp, KtvColors.Gold, RoundedCornerShape(50))
+                    .padding(horizontal = 24.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = seekFlashText.orEmpty(),
+                    color = KtvColors.Gold,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // 4. Playback Error Overlay
+        if (!uiState.playbackError.isNullOrBlank()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xEB13172E))
+                    .border(1.5.dp, KtvColors.Danger, RoundedCornerShape(20.dp))
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("视频加载遇到问题", color = KtvColors.Danger, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text(uiState.playbackError, color = KtvColors.TextSecondary, fontSize = 14.sp)
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KtvFocusableSurface(
+                        onClick = onRetry,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                    ) {
+                        Text("重试播放", color = KtvColors.Gold, fontWeight = FontWeight.Bold)
+                    }
+                    KtvFocusableSurface(
+                        onClick = onNextSong,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                    ) {
+                        Text("切下一首", color = KtvColors.NeonCyan, fontWeight = FontWeight.Bold)
+                    }
+                    KtvFocusableSurface(
+                        onClick = onBackToHall,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                    ) {
+                        Text("返回点歌台", color = KtvColors.TextPrimary)
+                    }
+                }
+            }
+        }
+
+        // 5. Queue Finished Overlay
+        if (uiState.queueFinished) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xEB141230))
+                    .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(20.dp))
+                    .padding(30.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("本轮点歌已全部唱完！", color = KtvColors.Gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Text("你可以返回点歌台继续选歌，或随机来一首", color = KtvColors.TextSecondary, fontSize = 14.sp)
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KtvFocusableSurface(
+                        onClick = onBackToHall,
+                        containerColor = KtvColors.NeonPink.copy(alpha = 0.28f),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                    ) {
+                        Text("返回点歌台", color = KtvColors.Gold, fontWeight = FontWeight.Bold)
+                    }
+                    KtvFocusableSurface(
+                        onClick = onRandomSong,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Shuffle, null, tint = KtvColors.NeonCyan, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("随机续唱一首", color = KtvColors.NeonCyan, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    KtvFocusableSurface(
+                        onClick = onReplay,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                    ) {
+                        Text("重唱本首", color = KtvColors.TextPrimary)
+                    }
+                }
+            }
+        }
+
+        // 6. Bottom KTV Player OSD
+        AnimatedVisibility(
+            visible = hudVisible && !showQueueDrawer && !showQualityDialog,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color(0xE6080B16))
+                        )
+                    )
+                    .padding(horizontal = 32.dp, vertical = 18.dp)
+            ) {
+                val safeDuration = durationMs.coerceAtLeast(1L)
+                val progress = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = SongTitleParser.formatDuration((positionMs / 1000L).toInt()),
+                        color = KtvColors.Gold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Slider(
+                        value = progress,
+                        onValueChange = { frac ->
+                            touchHud()
+                            onSeekTo((frac * safeDuration).toLong())
+                        },
+                        colors = SliderDefaults.colors(
+                            thumbColor = KtvColors.Gold,
+                            activeTrackColor = KtvColors.NeonPink,
+                            inactiveTrackColor = Color(0x44FFFFFF)
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = SongTitleParser.formatDuration((durationMs / 1000L).toInt()),
+                        color = KtvColors.TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PlayerHudButton(
+                            icon = Icons.Rounded.SkipPrevious,
+                            label = "上一首",
+                            onClick = { touchHud(); onPreviousSong() }
+                        )
+                        PlayerHudButton(
+                            icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            label = if (isPlaying) "暂停" else "播放",
+                            modifier = Modifier.focusRequester(playPauseFocusRequester),
+                            onClick = { touchHud(); onTogglePlayPause() }
+                        )
+                        PlayerHudButton(
+                            icon = Icons.Rounded.Replay,
+                            label = "重唱",
+                            onClick = { touchHud(); onReplay() }
+                        )
+                        PlayerHudButton(
+                            icon = Icons.Rounded.SkipNext,
+                            label = "切歌",
+                            highlight = true,
+                            onClick = { touchHud(); onNextSong() }
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PlayerHudButton(
+                            icon = Icons.Rounded.GraphicEq,
+                            label = channelMode.shortLabel,
+                            onClick = { touchHud(); onCycleChannel() }
+                        )
+                        PlayerHudButton(
+                            icon = Icons.Rounded.Repeat,
+                            label = uiState.loopMode.label,
+                            onClick = { touchHud(); onCycleLoopMode() }
+                        )
+                        if (uiState.availableQualities.isNotEmpty()) {
+                            PlayerHudButton(
+                                icon = Icons.Rounded.HighQuality,
+                                label = currentQualityLabel,
+                                onClick = {
+                                    touchHud()
+                                    showQualityDialog = true
+                                }
+                            )
+                        }
+                        PlayerHudButton(
+                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            label = "已点 (${uiState.queue.size})",
+                            onClick = {
+                                touchHud()
+                                showQueueDrawer = true
+                            }
+                        )
+                        PlayerHudButton(
+                            icon = Icons.Rounded.LibraryMusic,
+                            label = "点歌台",
+                            highlight = true,
+                            onClick = onBackToHall
+                        )
+                    }
+                }
+            }
+        }
+
+        // 7. In-Player Right Queue Drawer
+        AnimatedVisibility(
+            visible = showQueueDrawer,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(420.dp)
+                    .fillMaxHeight()
+                    .background(Color(0xF00D1124))
+                    .border(1.dp, Color(0x33FFD166))
+                    .padding(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "已点歌单 (${uiState.queue.size})",
+                        color = KtvColors.Gold,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    KtvFocusableSurface(
+                        onClick = { showQueueDrawer = false },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Close, null, tint = KtvColors.TextPrimary, modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    itemsIndexed(uiState.queue, key = { _, e -> e.queueId }) { idx, entry ->
+                        val isCurrent = idx == uiState.currentQueueIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isCurrent) Color(0xFF2B1C48) else KtvColors.Surface)
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isCurrent) "▶ ${entry.effectiveTitle}" else "${idx + 1}. ${entry.effectiveTitle}",
+                                    color = if (isCurrent) KtvColors.Gold else KtvColors.TextPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = entry.song.artist,
+                                    color = KtvColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            KtvFocusableSurface(
+                                onClick = {
+                                    onPlayQueueIndex(idx)
+                                    showQueueDrawer = false
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, null, tint = KtvColors.Gold, modifier = Modifier.size(16.dp))
+                            }
+                            if (!isCurrent) {
+                                Spacer(Modifier.width(4.dp))
+                                KtvFocusableSurface(
+                                    onClick = { onMoveQueueNext(entry.queueId) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.ArrowUpward, null, tint = KtvColors.NeonCyan, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(Modifier.width(4.dp))
+                            KtvFocusableSurface(
+                                onClick = { onRemoveFromQueue(entry.queueId) },
+                                shape = RoundedCornerShape(8.dp),
+                                focusBorderColor = KtvColors.Danger,
+                                contentPadding = PaddingValues(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, null, tint = KtvColors.Danger, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 8. Quality Picker Overlay
+        if (showQualityDialog) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x99000000)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(340.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(KtvColors.BgStage)
+                        .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(18.dp))
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("选择清晰度", color = KtvColors.Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    uiState.availableQualities.forEach { q ->
+                        val selected = q.qn == uiState.selectedQn
+                        KtvFocusableSurface(
+                            onClick = {
+                                showQualityDialog = false
+                                if (!selected) onSwitchQuality(q.qn)
+                            },
+                            selected = selected,
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = q.label,
+                                    color = if (selected) KtvColors.NeonCyan else KtvColors.TextPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (selected) {
+                                    Text("当前", color = KtvColors.Gold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    KtvFocusableSurface(
+                        onClick = { showQualityDialog = false },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("取消", color = KtvColors.TextSecondary, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerHudButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    highlight: Boolean = false,
+    onClick: () -> Unit
+) {
+    KtvFocusableSurface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        containerColor = if (highlight) KtvColors.NeonPink.copy(alpha = 0.28f) else Color(0xCC1B223C),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        modifier = modifier
+    ) { isFocused ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                color = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}

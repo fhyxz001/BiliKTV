@@ -1,0 +1,72 @@
+name: Build and Release BiliKTV APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Release APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Build signed Release APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD || 'biliktv_release_key' }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'biliktv' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || 'biliktv_release_key' }}
+        run: |
+          VERSION_CODE=${{ github.run_number }}
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          ./gradlew assembleRelease -PversionCode=${VERSION_CODE} -PversionName=${VERSION_NAME}
+
+      - name: Prepare Release APK artifact
+        id: prep
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          TAG_NAME="v${VERSION_NAME}-${SHORT_SHA}"
+          APK_OUT="BiliKTV-${TAG_NAME}-release.apk"
+          cp app/build/outputs/apk/release/app-release.apk "${APK_OUT}"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_file=${APK_OUT}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.prep.outputs.tag_name }}
+          name: "BiliKTV ${{ steps.prep.outputs.version_name }} (${{ steps.prep.outputs.tag_name }})"
+          generate_release_notes: true
+          body: |
+            BiliKTV Android TV 横屏 KTV 点歌台自动构建发布包。
+            - 触发提交: `${{ github.sha }}`
+            - 安装包: `${{ steps.prep.outputs.apk_file }}`
+          files: |
+            ${{ steps.prep.outputs.apk_file }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

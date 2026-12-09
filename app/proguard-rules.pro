@@ -1,0 +1,9 @@
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.biliktv.data.model.** { *; }
+-keep class net.sourceforge.pinyin4j.** { *; }
+-dontwarn net.sourceforge.pinyin4j.**
+-dontwarn com.hp.hpl.sparta.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
