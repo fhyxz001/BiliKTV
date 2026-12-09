@@ -1,7 +1,9 @@
 package com.biliktv
 
 import com.biliktv.data.api.WbiSigner
+import com.biliktv.data.model.VideoPart
 import com.biliktv.util.PinyinSearch
+import com.biliktv.util.SmartPartFilter
 import com.biliktv.util.SongTitleParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,5 +50,40 @@ class BiliKtvCoreTest {
         )
         assertEquals("1700000000", signed["wts"])
         assertTrue((signed["w_rid"] ?: "").length == 32)
+    }
+
+    @Test
+    fun testSmartPartFilterKeepsOnlyOnVocalWhenOffVocalOrHarmonyExists() {
+        val parts = listOf(
+            VideoPart(cid = 1L, page = 1, partTitle = "晴天 (off vocal)", durationSec = 260),
+            VideoPart(cid = 2L, page = 2, partTitle = "晴天 (On Vocal)", durationSec = 260),
+            VideoPart(cid = 3L, page = 3, partTitle = "晴天 (和声伴奏)", durationSec = 260)
+        )
+        val filtered = SmartPartFilter.filter(parts)
+        assertEquals(1, filtered.size)
+        assertEquals(2L, filtered.first().cid)
+
+        val medleyParts = listOf(
+            VideoPart(cid = 10L, page = 1, partTitle = "歌曲A on-vocal", durationSec = 200),
+            VideoPart(cid = 11L, page = 2, partTitle = "歌曲A off-vocal", durationSec = 200),
+            VideoPart(cid = 12L, page = 3, partTitle = "歌曲B on_vocal", durationSec = 210),
+            VideoPart(cid = 13L, page = 4, partTitle = "歌曲B 和声伴奏", durationSec = 210)
+        )
+        val filteredMedley = SmartPartFilter.filter(medleyParts)
+        assertEquals(listOf(10L, 12L), filteredMedley.map { it.cid })
+
+        // Normal multi-P video without vocal tags should remain intact
+        val normalParts = listOf(
+            VideoPart(cid = 20L, page = 1, partTitle = "周杰伦 - 晴天", durationSec = 260),
+            VideoPart(cid = 21L, page = 2, partTitle = "周杰伦 - 七里香", durationSec = 290)
+        )
+        assertEquals(2, SmartPartFilter.filter(normalParts).size)
+
+        // Only off vocal without any on vocal should not return empty
+        val onlyOffVocal = listOf(
+            VideoPart(cid = 30L, page = 1, partTitle = "off vocal", durationSec = 200),
+            VideoPart(cid = 31L, page = 2, partTitle = "和声伴奏", durationSec = 200)
+        )
+        assertEquals(2, SmartPartFilter.filter(onlyOffVocal).size)
     }
 }

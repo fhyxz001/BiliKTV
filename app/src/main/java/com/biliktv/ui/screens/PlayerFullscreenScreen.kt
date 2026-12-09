@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
@@ -75,7 +74,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.biliktv.data.model.AudioChannelMode
 import com.biliktv.ui.KtvUiState
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
@@ -91,14 +89,12 @@ fun PlayerFullscreenScreen(
     isBuffering: Boolean,
     positionMs: Long,
     durationMs: Long,
-    channelMode: AudioChannelMode,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onSeekBy: (Long) -> Unit,
     onReplay: () -> Unit,
     onNextSong: () -> Unit,
     onPreviousSong: () -> Unit,
-    onCycleChannel: () -> Unit,
     onCycleLoopMode: () -> Unit,
     onSwitchQuality: (Int) -> Unit,
     onBackToHall: () -> Unit,
@@ -549,11 +545,6 @@ fun PlayerFullscreenScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlayerHudButton(
-                            icon = Icons.Rounded.GraphicEq,
-                            label = channelMode.shortLabel,
-                            onClick = { touchHud(); onCycleChannel() }
-                        )
                         PlayerHudButton(
                             icon = Icons.Rounded.Repeat,
                             label = uiState.loopMode.label,

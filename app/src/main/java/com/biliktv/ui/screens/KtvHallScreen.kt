@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Pause
@@ -79,7 +78,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
-import com.biliktv.data.model.AudioChannelMode
 import com.biliktv.data.model.KtvSongItem
 import com.biliktv.data.model.QueueEntry
 import com.biliktv.data.model.VideoPart
@@ -95,7 +93,6 @@ import com.biliktv.util.SongTitleParser
 fun KtvHallScreen(
     uiState: KtvUiState,
     isPlaying: Boolean,
-    channelMode: AudioChannelMode,
     onSelectSection: (HallSection) -> Unit,
     onSwitchFolder: () -> Unit,
     onReloadFolder: () -> Unit,
@@ -119,7 +116,6 @@ fun KtvHallScreen(
     onTogglePlayPause: () -> Unit,
     onReplay: () -> Unit,
     onNextSong: () -> Unit,
-    onCycleChannel: () -> Unit,
     onOpenFullscreen: () -> Unit
 ) {
     var clickPlaysImmediately by remember { mutableStateOf(false) }
@@ -326,11 +322,9 @@ fun KtvHallScreen(
             HallBottomControlDock(
                 uiState = uiState,
                 isPlaying = isPlaying,
-                channelMode = channelMode,
                 onTogglePlayPause = onTogglePlayPause,
                 onReplay = onReplay,
                 onNextSong = onNextSong,
-                onCycleChannel = onCycleChannel,
                 onOpenFullscreen = onOpenFullscreen
             )
         }
@@ -1397,11 +1391,9 @@ private fun QueueEntryRow(
 private fun HallBottomControlDock(
     uiState: KtvUiState,
     isPlaying: Boolean,
-    channelMode: AudioChannelMode,
     onTogglePlayPause: () -> Unit,
     onReplay: () -> Unit,
     onNextSong: () -> Unit,
-    onCycleChannel: () -> Unit,
     onOpenFullscreen: () -> Unit
 ) {
     Row(
@@ -1456,11 +1448,6 @@ private fun HallBottomControlDock(
                 icon = Icons.Rounded.SkipNext,
                 label = "切歌",
                 onClick = onNextSong
-            )
-            DockControlButton(
-                icon = Icons.Rounded.GraphicEq,
-                label = channelMode.shortLabel,
-                onClick = onCycleChannel
             )
             if (current != null) {
                 DockControlButton(

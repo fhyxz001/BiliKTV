@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.biliktv.data.api.BiliApiClient
 import com.biliktv.data.api.BiliSessionStore
-import com.biliktv.data.model.AudioChannelMode
 import com.biliktv.data.model.FavFolder
 import com.biliktv.data.model.FolderSourceType
 import com.biliktv.data.model.KtvSongItem
@@ -18,6 +17,7 @@ import com.biliktv.data.model.UserInfo
 import com.biliktv.data.model.VideoPart
 import com.biliktv.player.KtvPlayerController
 import com.biliktv.util.QrCodeGenerator
+import com.biliktv.util.SmartPartFilter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -435,7 +435,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onSongClicked(song: KtvSongItem, playImmediatelyIfIdle: Boolean = true) {
         if (song.pageCount > 1) {
-            openMultiPartPicker(song)
+            openMultiPartPicker(song, autoPickIfSingleFiltered = true, playImmediatelyIfIdle = playImmediatelyIfIdle)
             return
         }
         val state = _uiState.value
@@ -447,20 +447,41 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openMultiPartPicker(song: KtvSongItem) {
+    fun openMultiPartPicker(
+        song: KtvSongItem,
+        autoPickIfSingleFiltered: Boolean = false,
+        playImmediatelyIfIdle: Boolean = true
+    ) {
         _uiState.update {
             it.copy(multiPartDialog = MultiPartDialogState(song = song, isLoading = true))
         }
         viewModelScope.launch {
             apiClient.getVideoParts(song.bvid)
-                .onSuccess { parts ->
-                    _uiState.update { state ->
-                        val dialog = state.multiPartDialog
-                        if (dialog?.song?.bvid == song.bvid) {
-                            state.copy(
-                                multiPartDialog = dialog.copy(isLoading = false, parts = parts)
-                            )
-                        } else state
+                .onSuccess { rawParts ->
+                    val filteredParts = SmartPartFilter.filter(rawParts)
+                    val currentDialog = _uiState.value.multiPartDialog
+                    if (currentDialog?.song?.bvid != song.bvid) return@onSuccess
+
+                    if (autoPickIfSingleFiltered && filteredParts.size == 1) {
+                        val singlePart = filteredParts.first()
+                        _uiState.update { it.copy(multiPartDialog = null) }
+                        val state = _uiState.value
+                        val shouldPlayNow = playImmediatelyIfIdle &&
+                            (state.queue.isEmpty() || state.currentQueueIndex < 0)
+                        if (shouldPlayNow) {
+                            playSongImmediately(song, singlePart)
+                        } else {
+                            addSongToQueue(song, singlePart)
+                        }
+                    } else {
+                        _uiState.update { state ->
+                            val dialog = state.multiPartDialog
+                            if (dialog?.song?.bvid == song.bvid) {
+                                state.copy(
+                                    multiPartDialog = dialog.copy(isLoading = false, parts = filteredParts)
+                                )
+                            } else state
+                        }
                     }
                 }
                 .onFailure { err ->
@@ -677,16 +698,20 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
         playResolveJob = viewModelScope.launch {
             var resolvedCid = entry.cid
-            if (resolvedCid <= 0L) {
+            if (resolvedCid <= 0L || (entry.partTitle == null && entry.song.pageCount > 1)) {
                 val partsRes = apiClient.getVideoParts(entry.song.bvid)
-                val firstPart = partsRes.getOrNull()?.firstOrNull()
-                if (firstPart != null) {
-                    resolvedCid = firstPart.cid
-                    // Cache resolved cid into queue entry
+                val rawParts = partsRes.getOrNull().orEmpty()
+                val preferredPart = SmartPartFilter.filter(rawParts).firstOrNull()
+                if (preferredPart != null) {
+                    resolvedCid = preferredPart.cid
                     _uiState.update { state ->
                         val updated = state.queue.toMutableList()
                         if (index in updated.indices && updated[index].queueId == entry.queueId) {
-                            updated[index] = updated[index].copy(cid = resolvedCid)
+                            updated[index] = updated[index].copy(
+                                cid = resolvedCid,
+                                partTitle = preferredPart.partTitle,
+                                partDurationSec = preferredPart.durationSec
+                            )
                         }
                         state.copy(queue = updated)
                     }
@@ -800,11 +825,6 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(queueFinished = false) }
         playerController.replay()
         showBanner("重唱：《${state.currentEntry?.effectiveTitle}》")
-    }
-
-    fun cycleAudioChannel() {
-        val mode = playerController.cycleAudioChannel()
-        showBanner("声道模式：${mode.label}")
     }
 
     fun cycleLoopMode() {

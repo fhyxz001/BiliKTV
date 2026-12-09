@@ -7,14 +7,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.biliktv.data.api.BiliApiClient
-import com.biliktv.data.model.AudioChannelMode
 import com.biliktv.data.model.PlaybackMediaInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +24,6 @@ class KtvPlayerController(
     private val onSongEnded: () -> Unit,
     private val onPlaybackError: (String) -> Unit
 ) {
-    private val audioProcessor = StereoChannelAudioProcessor()
-
     private val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
         .setUserAgent(BiliApiClient.DESKTOP_USER_AGENT)
 
@@ -49,26 +43,11 @@ class KtvPlayerController(
     private val _durationMs = MutableStateFlow(0L)
     val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
-    private val _channelMode = MutableStateFlow(AudioChannelMode.STEREO)
-    val channelMode: StateFlow<AudioChannelMode> = _channelMode.asStateFlow()
-
     private var currentMediaInfo: PlaybackMediaInfo? = null
     private var triedProgressiveFallback = false
 
     init {
-        val renderersFactory = object : DefaultRenderersFactory(context) {
-            override fun buildAudioSink(
-                context: Context,
-                enableFloatOutput: Boolean,
-                enableAudioTrackPlaybackParams: Boolean
-            ): AudioSink {
-                return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(audioProcessor))
-                    .build()
-            }
-        }
-
-        player = ExoPlayer.Builder(context, renderersFactory).build().apply {
+        player = ExoPlayer.Builder(context).build().apply {
             playWhenReady = true
             addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -178,13 +157,6 @@ class KtvPlayerController(
         val target = positionMs.coerceIn(0L, dur)
         player.seekTo(target)
         _positionMs.value = target
-    }
-
-    fun cycleAudioChannel(): AudioChannelMode {
-        val next = _channelMode.value.next()
-        _channelMode.value = next
-        audioProcessor.channelMode = next
-        return next
     }
 
     fun stop() {

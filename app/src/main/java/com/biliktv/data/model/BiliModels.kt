@@ -95,18 +95,6 @@ data class PlaybackMediaInfo(
     val progressiveUrls: List<String>
 )
 
-enum class AudioChannelMode(val label: String, val shortLabel: String) {
-    STEREO("原唱/立体声", "立体声"),
-    LEFT_ONLY("左声道 (伴奏/原唱切换)", "左声道"),
-    RIGHT_ONLY("右声道 (伴奏/原唱切换)", "右声道");
-
-    fun next(): AudioChannelMode = when (this) {
-        STEREO -> LEFT_ONLY
-        LEFT_ONLY -> RIGHT_ONLY
-        RIGHT_ONLY -> STEREO
-    }
-}
-
 enum class LoopMode(val label: String) {
     QUEUE_ORDER("顺序连播"),
     QUEUE_LOOP("列表循环"),

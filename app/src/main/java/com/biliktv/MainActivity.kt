@@ -68,7 +68,6 @@ private fun BiliKtvApp(
     val isBuffering by viewModel.playerController.isBuffering.collectAsState()
     val positionMs by viewModel.playerController.positionMs.collectAsState()
     val durationMs by viewModel.playerController.durationMs.collectAsState()
-    val channelMode by viewModel.playerController.channelMode.collectAsState()
 
     var lastBackPressMs by remember { mutableLongStateOf(0L) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -140,7 +139,6 @@ private fun BiliKtvApp(
             KtvHallScreen(
                 uiState = uiState,
                 isPlaying = isPlaying,
-                channelMode = channelMode,
                 onSelectSection = { viewModel.setHallSection(it) },
                 onSwitchFolder = { viewModel.enterFolderSelection() },
                 onReloadFolder = { viewModel.reloadCurrentFolder() },
@@ -164,7 +162,6 @@ private fun BiliKtvApp(
                 onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
                 onReplay = { viewModel.replayCurrentSong() },
                 onNextSong = { viewModel.playNextSong(fromUserSkip = true) },
-                onCycleChannel = { viewModel.cycleAudioChannel() },
                 onOpenFullscreen = { viewModel.openFullscreenPlayer() }
             )
         }
@@ -177,14 +174,12 @@ private fun BiliKtvApp(
                 isBuffering = isBuffering,
                 positionMs = positionMs,
                 durationMs = durationMs,
-                channelMode = channelMode,
                 onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
                 onSeekTo = { viewModel.playerController.seekTo(it) },
                 onSeekBy = { viewModel.playerController.seekBy(it) },
                 onReplay = { viewModel.replayCurrentSong() },
                 onNextSong = { viewModel.playNextSong(fromUserSkip = true) },
                 onPreviousSong = { viewModel.playPreviousSong() },
-                onCycleChannel = { viewModel.cycleAudioChannel() },
                 onCycleLoopMode = { viewModel.cycleLoopMode() },
                 onSwitchQuality = { viewModel.switchQuality(it) },
                 onBackToHall = { viewModel.backToKtvHall() },
