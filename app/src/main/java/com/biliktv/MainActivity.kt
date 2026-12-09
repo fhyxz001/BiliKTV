@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.biliktv.ui.AppScreen
 import com.biliktv.ui.KtvViewModel
+import com.biliktv.ui.components.UpdateDialog
 import com.biliktv.ui.screens.FolderSelectionScreen
 import com.biliktv.ui.screens.KtvHallScreen
 import com.biliktv.ui.screens.PlayerFullscreenScreen
@@ -122,7 +123,8 @@ private fun BiliKtvApp(
         AppScreen.QR_LOGIN -> {
             QrLoginScreen(
                 uiState = uiState,
-                onRefreshQr = { viewModel.refreshQrCode() }
+                onRefreshQr = { viewModel.refreshQrCode() },
+                onOpenUpdate = { viewModel.openUpdateDialog() }
             )
         }
 
@@ -131,6 +133,7 @@ private fun BiliKtvApp(
                 uiState = uiState,
                 onSelectFolder = { viewModel.openFolder(it) },
                 onRefreshFolders = { viewModel.enterFolderSelection() },
+                onOpenUpdate = { viewModel.openUpdateDialog() },
                 onLogout = { viewModel.logout() }
             )
         }
@@ -162,7 +165,8 @@ private fun BiliKtvApp(
                 onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
                 onReplay = { viewModel.replayCurrentSong() },
                 onNextSong = { viewModel.playNextSong(fromUserSkip = true) },
-                onOpenFullscreen = { viewModel.openFullscreenPlayer() }
+                onOpenFullscreen = { viewModel.openFullscreenPlayer() },
+                onOpenUpdate = { viewModel.openUpdateDialog() }
             )
         }
 
@@ -191,4 +195,15 @@ private fun BiliKtvApp(
             )
         }
     }
+
+    UpdateDialog(
+        state = uiState.updateDialog,
+        onDismiss = { viewModel.dismissUpdateDialog() },
+        onToggleProxy = { viewModel.setUpdateProxyEnabled(it) },
+        onProxyAddressChange = { viewModel.setUpdateProxyAddress(it) },
+        onResetDefaultProxy = { viewModel.resetDefaultUpdateProxy() },
+        onCheckLatest = { viewModel.checkLatestUpdate() },
+        onDownloadAndInstall = { viewModel.downloadAndInstallLatest() },
+        onInstallDownloaded = { viewModel.installDownloadedApk() }
+    )
 }

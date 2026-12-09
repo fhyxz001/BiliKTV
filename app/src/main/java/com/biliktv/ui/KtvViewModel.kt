@@ -15,9 +15,12 @@ import com.biliktv.data.model.QualityOption
 import com.biliktv.data.model.QueueEntry
 import com.biliktv.data.model.UserInfo
 import com.biliktv.data.model.VideoPart
+import com.biliktv.data.update.AppUpdater
+import com.biliktv.data.update.ReleaseUpdateInfo
 import com.biliktv.player.KtvPlayerController
 import com.biliktv.util.QrCodeGenerator
 import com.biliktv.util.SmartPartFilter
+import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,21 @@ data class MultiPartDialogState(
     val isLoading: Boolean = true,
     val parts: List<VideoPart> = emptyList(),
     val error: String? = null
+)
+
+data class UpdateDialogState(
+    val visible: Boolean = false,
+    val currentVersion: String = "1.0.1",
+    val proxyEnabled: Boolean = true,
+    val proxyAddress: String = BiliSessionStore.DEFAULT_UPDATE_PROXY,
+    val isChecking: Boolean = false,
+    val latestInfo: ReleaseUpdateInfo? = null,
+    val isDownloading: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val downloadedApkPath: String? = null,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
 )
 
 data class KtvUiState(
@@ -81,6 +99,9 @@ data class KtvUiState(
     // Multi-part picker dialog
     val multiPartDialog: MultiPartDialogState? = null,
 
+    // In-app GitHub updater dialog
+    val updateDialog: UpdateDialogState = UpdateDialogState(),
+
     // KTV Queue & Playback
     val queue: List<QueueEntry> = emptyList(),
     val currentQueueIndex: Int = -1,
@@ -112,6 +133,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     private val sessionStore = BiliSessionStore(application)
     private val apiClient = BiliApiClient(sessionStore)
+    private val appUpdater = AppUpdater(application)
 
     val playerController = KtvPlayerController(
         context = application,
@@ -128,6 +150,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
     private var qrPollJob: Job? = null
     private var folderLoadJob: Job? = null
     private var playResolveJob: Job? = null
+    private var updateJob: Job? = null
     private var toastJob: Job? = null
     private var bannerJob: Job? = null
 
@@ -869,6 +892,196 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         bannerJob = viewModelScope.launch {
             delay(4500L)
             _uiState.update { it.copy(bannerNotification = null) }
+        }
+    }
+
+    fun openUpdateDialog() {
+        _uiState.update {
+            it.copy(
+                updateDialog = it.updateDialog.copy(
+                    visible = true,
+                    currentVersion = appUpdater.getCurrentVersionName(),
+                    proxyEnabled = sessionStore.isUpdateProxyEnabled(),
+                    proxyAddress = sessionStore.getUpdateProxyAddress(),
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update {
+            it.copy(updateDialog = it.updateDialog.copy(visible = false))
+        }
+    }
+
+    fun setUpdateProxyEnabled(enabled: Boolean) {
+        sessionStore.setUpdateProxyEnabled(enabled)
+        _uiState.update {
+            it.copy(
+                updateDialog = it.updateDialog.copy(
+                    proxyEnabled = enabled,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun setUpdateProxyAddress(address: String) {
+        sessionStore.setUpdateProxyAddress(address)
+        _uiState.update {
+            it.copy(
+                updateDialog = it.updateDialog.copy(
+                    proxyAddress = address,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun resetDefaultUpdateProxy() {
+        setUpdateProxyAddress(BiliSessionStore.DEFAULT_UPDATE_PROXY)
+    }
+
+    fun checkLatestUpdate() {
+        val currentDialog = _uiState.value.updateDialog
+        if (currentDialog.isChecking || currentDialog.isDownloading) return
+
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    updateDialog = it.updateDialog.copy(
+                        isChecking = true,
+                        latestInfo = null,
+                        downloadedApkPath = null,
+                        statusMessage = "正在连接 GitHub 下载页面检查最新版本...",
+                        errorMessage = null
+                    )
+                )
+            }
+            val dialog = _uiState.value.updateDialog
+            appUpdater.checkLatestRelease(dialog.proxyEnabled, dialog.proxyAddress)
+                .onSuccess { info ->
+                    val statusMsg = if (info.hasNewVersion) {
+                        "发现新版本 v${info.displayVersion}，可直接下载更新"
+                    } else {
+                        "当前已是最新版本 (v${info.displayVersion})"
+                    }
+                    _uiState.update {
+                        it.copy(
+                            updateDialog = it.updateDialog.copy(
+                                isChecking = false,
+                                latestInfo = info,
+                                statusMessage = statusMsg,
+                                errorMessage = null
+                            )
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            updateDialog = it.updateDialog.copy(
+                                isChecking = false,
+                                statusMessage = null,
+                                errorMessage = err.message ?: "检查更新失败"
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun downloadAndInstallLatest() {
+        val dialog = _uiState.value.updateDialog
+        val info = dialog.latestInfo ?: return
+        if (dialog.isDownloading) return
+
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    updateDialog = it.updateDialog.copy(
+                        isDownloading = true,
+                        downloadedBytes = 0L,
+                        totalBytes = 0L,
+                        downloadedApkPath = null,
+                        statusMessage = "正在从 GitHub 下载 ${info.apkFileName}...",
+                        errorMessage = null
+                    )
+                )
+            }
+
+            appUpdater.downloadApk(
+                downloadUrl = info.downloadUrl,
+                proxyEnabled = dialog.proxyEnabled,
+                proxyAddress = dialog.proxyAddress
+            ) { downloaded, total ->
+                _uiState.update {
+                    it.copy(
+                        updateDialog = it.updateDialog.copy(
+                            downloadedBytes = downloaded,
+                            totalBytes = total
+                        )
+                    )
+                }
+            }.onSuccess { file ->
+                _uiState.update {
+                    it.copy(
+                        updateDialog = it.updateDialog.copy(
+                            isDownloading = false,
+                            downloadedApkPath = file.absolutePath,
+                            statusMessage = "下载完成，正在调起系统安装器...",
+                            errorMessage = null
+                        )
+                    )
+                }
+                appUpdater.installApk(file).onFailure { installErr ->
+                    _uiState.update {
+                        it.copy(
+                            updateDialog = it.updateDialog.copy(
+                                errorMessage = "调起安装器失败: ${installErr.message}"
+                            )
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        updateDialog = it.updateDialog.copy(
+                            isDownloading = false,
+                            statusMessage = null,
+                            errorMessage = err.message ?: "下载更新失败"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun installDownloadedApk() {
+        val path = _uiState.value.updateDialog.downloadedApkPath ?: return
+        val file = File(path)
+        if (!file.exists()) {
+            _uiState.update {
+                it.copy(
+                    updateDialog = it.updateDialog.copy(
+                        downloadedApkPath = null,
+                        errorMessage = "安装包缓存已失效，请重新下载"
+                    )
+                )
+            }
+            return
+        }
+        appUpdater.installApk(file).onFailure { err ->
+            _uiState.update {
+                it.copy(
+                    updateDialog = it.updateDialog.copy(
+                        errorMessage = "调起安装器失败: ${err.message}"
+                    )
+                )
+            }
         }
     }
 

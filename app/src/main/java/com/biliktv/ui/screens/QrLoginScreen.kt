@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,7 +43,8 @@ import com.biliktv.ui.theme.KtvStageBackgroundBrush
 @Composable
 fun QrLoginScreen(
     uiState: KtvUiState,
-    onRefreshQr: () -> Unit
+    onRefreshQr: () -> Unit,
+    onOpenUpdate: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -203,26 +205,51 @@ fun QrLoginScreen(
 
                 Spacer(Modifier.height(18.dp))
 
-                KtvFocusableSurface(
-                    onClick = onRefreshQr,
-                    shape = RoundedCornerShape(12.dp),
-                    containerColor = KtvColors.SurfaceElevated,
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
-                ) { isFocused ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            tint = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "刷新二维码",
-                            color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KtvFocusableSurface(
+                        onClick = onRefreshQr,
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = KtvColors.SurfaceElevated,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
+                    ) { isFocused ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "刷新二维码",
+                                color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    KtvFocusableSurface(
+                        onClick = onOpenUpdate,
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = KtvColors.SurfaceElevated,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    ) { isFocused ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = if (isFocused) KtvColors.Gold else KtvColors.NeonCyan,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "检查更新",
+                                color = if (isFocused) KtvColors.Gold else KtvColors.NeonCyan,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }

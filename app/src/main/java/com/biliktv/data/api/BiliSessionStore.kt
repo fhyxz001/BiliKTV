@@ -83,14 +83,38 @@ class BiliSessionStore(context: Context) {
     }
 
     fun clearSession() {
-        prefs.edit().clear().apply()
+        prefs.edit()
+            .remove(KEY_COOKIES)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_LAST_FOLDER_ID)
+            .remove(KEY_LAST_FOLDER_TITLE)
+            .remove(KEY_LAST_FOLDER_TYPE)
+            .apply()
+    }
+
+    fun isUpdateProxyEnabled(): Boolean =
+        prefs.getBoolean(KEY_UPDATE_PROXY_ENABLED, true)
+
+    fun setUpdateProxyEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_UPDATE_PROXY_ENABLED, enabled).apply()
+    }
+
+    fun getUpdateProxyAddress(): String =
+        prefs.getString(KEY_UPDATE_PROXY_ADDRESS, DEFAULT_UPDATE_PROXY)?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_UPDATE_PROXY
+
+    fun setUpdateProxyAddress(address: String) {
+        prefs.edit().putString(KEY_UPDATE_PROXY_ADDRESS, address.trim()).apply()
     }
 
     companion object {
+        const val DEFAULT_UPDATE_PROXY = "192.168.1.13:7890"
         private const val KEY_COOKIES = "cookies"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
         private const val KEY_LAST_FOLDER_ID = "last_folder_id"
         private const val KEY_LAST_FOLDER_TITLE = "last_folder_title"
         private const val KEY_LAST_FOLDER_TYPE = "last_folder_type"
+        private const val KEY_UPDATE_PROXY_ENABLED = "update_proxy_enabled"
+        private const val KEY_UPDATE_PROXY_ADDRESS = "update_proxy_address"
     }
 }

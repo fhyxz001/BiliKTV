@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -116,7 +117,8 @@ fun KtvHallScreen(
     onTogglePlayPause: () -> Unit,
     onReplay: () -> Unit,
     onNextSong: () -> Unit,
-    onOpenFullscreen: () -> Unit
+    onOpenFullscreen: () -> Unit,
+    onOpenUpdate: () -> Unit
 ) {
     var clickPlaysImmediately by remember { mutableStateOf(false) }
     var actionMenuSong by remember { mutableStateOf<KtvSongItem?>(null) }
@@ -179,7 +181,8 @@ fun KtvHallScreen(
                 onToggleClickMode = { clickPlaysImmediately = !clickPlaysImmediately },
                 onSwitchFolder = onSwitchFolder,
                 onOpenQueue = { onSelectSection(HallSection.QUEUE_LIST) },
-                onOpenFullscreen = onOpenFullscreen
+                onOpenFullscreen = onOpenFullscreen,
+                onOpenUpdate = onOpenUpdate
             )
 
             Spacer(Modifier.height(14.dp))
@@ -405,7 +408,8 @@ private fun HallTopBar(
     onToggleClickMode: () -> Unit,
     onSwitchFolder: () -> Unit,
     onOpenQueue: () -> Unit,
-    onOpenFullscreen: () -> Unit
+    onOpenFullscreen: () -> Unit,
+    onOpenUpdate: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -558,6 +562,30 @@ private fun HallTopBar(
                         color = KtvColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            KtvFocusableSurface(
+                onClick = onOpenUpdate,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+            ) { isFocused ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = if (isFocused) KtvColors.Gold else KtvColors.NeonCyan,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = "检查更新",
+                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

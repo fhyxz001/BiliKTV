@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ fun FolderSelectionScreen(
     uiState: KtvUiState,
     onSelectFolder: (FavFolder) -> Unit,
     onRefreshFolders: () -> Unit,
+    onOpenUpdate: () -> Unit,
     onLogout: () -> Unit
 ) {
     Column(
@@ -144,6 +146,29 @@ fun FolderSelectionScreen(
                         Text(
                             text = "刷新",
                             color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                KtvFocusableSurface(
+                    onClick = onOpenUpdate,
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                ) { isFocused ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = if (isFocused) KtvColors.Gold else KtvColors.NeonCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "检查更新",
+                            color = if (isFocused) KtvColors.Gold else KtvColors.NeonCyan,
                             fontSize = 14.sp
                         )
                     }
