@@ -20,6 +20,7 @@ import com.biliktv.data.update.ReleaseUpdateInfo
 import com.biliktv.player.KtvPlayerController
 import com.biliktv.util.QrCodeGenerator
 import com.biliktv.util.SmartPartFilter
+import com.biliktv.util.SmsLoginValidator
 import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +39,15 @@ enum class AppScreen {
     KTV_HALL,
     PLAYER_FULLSCREEN
 }
+
+/** 登录方式：扫码登录 / 手机号验证码登录 */
+enum class LoginMethod(val label: String) {
+    QR("扫码登录"),
+    PHONE("手机号登录")
+}
+
+/** 手机号登录面板当前活跃的输入框 */
+enum class SmsInputField { PHONE, CODE }
 
 enum class HallSection(val label: String) {
     ALL_SONGS("全部金曲"),
@@ -77,6 +87,19 @@ data class KtvUiState(
     val qrStatusText: String = "正在生成登录二维码...",
     val isQrExpired: Boolean = false,
     val qrError: String? = null,
+
+    // Login method switch (QR / phone + sms code)
+    val loginMethod: LoginMethod = LoginMethod.QR,
+
+    // Phone + SMS code login
+    val smsPhone: String = "",
+    val smsCode: String = "",
+    val smsActiveField: SmsInputField = SmsInputField.PHONE,
+    val smsCountdownSec: Int = 0,
+    val isSendingSms: Boolean = false,
+    val isSmsLoggingIn: Boolean = false,
+    val smsStatusText: String = "输入 11 位手机号，点击【获取验证码】",
+    val smsError: String? = null,
 
     // Folder Selection
     val folders: List<FavFolder> = emptyList(),
@@ -129,6 +152,9 @@ data class KtvUiState(
         }
 }
 
+/** 短信验证码重发冷却秒数 */
+private const val SMS_RESEND_COOLDOWN_SEC = 60
+
 class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     private val sessionStore = BiliSessionStore(application)
@@ -148,11 +174,17 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<KtvUiState> = _uiState.asStateFlow()
 
     private var qrPollJob: Job? = null
+    private var smsSendJob: Job? = null
+    private var smsLoginJob: Job? = null
+    private var smsCountdownJob: Job? = null
     private var folderLoadJob: Job? = null
     private var playResolveJob: Job? = null
     private var updateJob: Job? = null
     private var toastJob: Job? = null
     private var bannerJob: Job? = null
+
+    /** 短信下发时 B站返回的 captcha_key，提交验证码时原样回传 */
+    private var smsCaptchaKey: String = ""
 
     init {
         startProgressTicker()
@@ -200,16 +232,32 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun enterQrLogin() {
         qrPollJob?.cancel()
+        smsSendJob?.cancel()
+        smsLoginJob?.cancel()
+        smsCountdownJob?.cancel()
+        smsCaptchaKey = ""
+        val keepMethod = _uiState.value.loginMethod
         _uiState.update {
             it.copy(
                 screen = AppScreen.QR_LOGIN,
+                loginMethod = keepMethod,
                 qrBitmap = null,
                 qrStatusText = "正在获取哔哩哔哩登录二维码...",
                 isQrExpired = false,
-                qrError = null
+                qrError = null,
+                smsPhone = "",
+                smsCode = "",
+                smsActiveField = SmsInputField.PHONE,
+                smsCountdownSec = 0,
+                isSendingSms = false,
+                isSmsLoggingIn = false,
+                smsStatusText = "输入 11 位手机号，点击【获取验证码】",
+                smsError = null
             )
         }
-        refreshQrCode()
+        if (keepMethod == LoginMethod.QR) {
+            refreshQrCode()
+        }
     }
 
     fun refreshQrCode() {
@@ -294,8 +342,242 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---------------------------------------------------------------
+    // Login method switch: QR <-> phone + sms code
+    // ---------------------------------------------------------------
+
+    fun selectLoginMethod(method: LoginMethod) {
+        if (_uiState.value.loginMethod == method) return
+        if (method == LoginMethod.QR) {
+            _uiState.update { it.copy(loginMethod = method, smsError = null) }
+            // 切到短信登录时已停止轮询，回到扫码需重新生成并恢复轮询
+            refreshQrCode()
+        } else {
+            // 短信登录期间无需持续轮询二维码，省电且避免过期提示干扰
+            qrPollJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    loginMethod = method,
+                    smsError = null,
+                    smsStatusText = if (it.smsCountdownSec > 0) it.smsStatusText
+                    else "输入 11 位手机号，点击【获取验证码】"
+                )
+            }
+        }
+    }
+
+    fun appendSmsDigit(digit: Char) {
+        if (!digit.isDigit()) return
+        _uiState.update { state ->
+            when (state.smsActiveField) {
+                SmsInputField.PHONE -> {
+                    if (state.smsPhone.length >= SmsLoginValidator.PHONE_LENGTH) {
+                        // 手机号已填满：自动切到验证码框并消费本次输入
+                        state.copy(
+                            smsActiveField = SmsInputField.CODE,
+                            smsCode = if (state.smsCode.length >= SmsLoginValidator.CODE_LENGTH) {
+                                state.smsCode
+                            } else {
+                                state.smsCode + digit
+                            },
+                            smsError = null
+                        )
+                    } else {
+                        val nextPhone = state.smsPhone + digit
+                        val filled = nextPhone.length >= SmsLoginValidator.PHONE_LENGTH
+                        state.copy(
+                            smsPhone = nextPhone,
+                            smsError = null,
+                            smsActiveField = if (filled) SmsInputField.CODE else SmsInputField.PHONE,
+                            smsStatusText = if (filled && state.smsCountdownSec <= 0 && !state.isSendingSms) {
+                                "手机号已输入完成，点击【获取验证码】"
+                            } else {
+                                state.smsStatusText
+                            }
+                        )
+                    }
+                }
+                SmsInputField.CODE -> {
+                    if (state.smsCode.length >= SmsLoginValidator.CODE_LENGTH) state
+                    else state.copy(smsCode = state.smsCode + digit, smsError = null)
+                }
+            }
+        }
+        maybeAutoSubmitSmsLogin()
+    }
+
+    fun backspaceSmsDigit() {
+        _uiState.update { state ->
+            when (state.smsActiveField) {
+                SmsInputField.PHONE ->
+                    if (state.smsPhone.isEmpty()) state
+                    else state.copy(smsPhone = state.smsPhone.dropLast(1), smsError = null)
+                SmsInputField.CODE ->
+                    if (state.smsCode.isEmpty()) {
+                        state.copy(smsActiveField = SmsInputField.PHONE)
+                    } else {
+                        state.copy(smsCode = state.smsCode.dropLast(1), smsError = null)
+                    }
+            }
+        }
+    }
+
+    fun clearSmsField() {
+        _uiState.update { state ->
+            when (state.smsActiveField) {
+                SmsInputField.PHONE -> state.copy(smsPhone = "", smsError = null)
+                SmsInputField.CODE -> state.copy(smsCode = "", smsError = null)
+            }
+        }
+    }
+
+    fun selectSmsField(field: SmsInputField) {
+        _uiState.update { it.copy(smsActiveField = field, smsError = null) }
+    }
+
+    fun sendSmsCode() {
+        val state = _uiState.value
+        if (state.isSendingSms || state.smsCountdownSec > 0) return
+        if (!SmsLoginValidator.isValidPhone(state.smsPhone)) {
+            _uiState.update {
+                it.copy(
+                    smsActiveField = SmsInputField.PHONE,
+                    smsStatusText = "手机号不合法",
+                    smsError = "请输入 11 位有效手机号（1 开头）"
+                )
+            }
+            return
+        }
+        val tel = state.smsPhone
+        smsSendJob?.cancel()
+        smsSendJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSendingSms = true, smsError = null, smsStatusText = "正在发送短信验证码...")
+            }
+            apiClient.sendSmsCode(tel)
+                .onSuccess { ticket ->
+                    smsCaptchaKey = ticket.captchaKey
+                    _uiState.update {
+                        it.copy(
+                            isSendingSms = false,
+                            smsActiveField = SmsInputField.CODE,
+                            smsStatusText = "验证码已发送至 ${SmsLoginValidator.maskPhone(tel)}",
+                            smsError = null
+                        )
+                    }
+                    startSmsCountdown()
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSendingSms = false,
+                            smsStatusText = "验证码发送失败",
+                            smsError = err.message ?: "网络异常，请稍后重试"
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun startSmsCountdown() {
+        smsCountdownJob?.cancel()
+        smsCountdownJob = viewModelScope.launch {
+            for (sec in SMS_RESEND_COOLDOWN_SEC downTo 0) {
+                _uiState.update { it.copy(smsCountdownSec = sec) }
+                delay(1000L)
+            }
+        }
+    }
+
+    fun submitSmsLogin() {
+        val state = _uiState.value
+        if (state.isSmsLoggingIn) return
+        if (!SmsLoginValidator.isValidPhone(state.smsPhone)) {
+            _uiState.update {
+                it.copy(
+                    smsActiveField = SmsInputField.PHONE,
+                    smsStatusText = "手机号不合法",
+                    smsError = "请输入 11 位有效手机号（1 开头）"
+                )
+            }
+            return
+        }
+        if (!SmsLoginValidator.isValidCode(state.smsCode)) {
+            _uiState.update {
+                it.copy(
+                    smsActiveField = SmsInputField.CODE,
+                    smsStatusText = "验证码不完整",
+                    smsError = "请输入 6 位短信验证码"
+                )
+            }
+            return
+        }
+
+        qrPollJob?.cancel()
+        smsLoginJob?.cancel()
+        smsLoginJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSmsLoggingIn = true, smsError = null, smsStatusText = "正在校验验证码...")
+            }
+            apiClient.loginWithSmsCode(
+                tel = state.smsPhone,
+                code = state.smsCode,
+                captchaKey = smsCaptchaKey
+            ).onSuccess {
+                _uiState.update {
+                    it.copy(smsStatusText = "登录成功，正在读取账号与收藏夹...")
+                }
+                val nav = apiClient.getNavInfo()
+                nav.onSuccess { user ->
+                    smsCaptchaKey = ""
+                    smsCountdownJob?.cancel()
+                    _uiState.update {
+                        it.copy(
+                            isSmsLoggingIn = false,
+                            smsCode = "",
+                            smsCountdownSec = 0,
+                            smsError = null,
+                            smsStatusText = "登录成功",
+                            userInfo = user
+                        )
+                    }
+                    enterFolderSelection()
+                }.onFailure { e ->
+                    sessionStore.clearSession()
+                    _uiState.update {
+                        it.copy(
+                            isSmsLoggingIn = false,
+                            smsStatusText = "获取用户信息失败",
+                            smsError = e.message ?: "登录态校验失败，请重试"
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSmsLoggingIn = false,
+                        smsStatusText = "登录失败",
+                        smsError = err.message ?: "网络异常，请稍后重试"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun maybeAutoSubmitSmsLogin() {
+        val state = _uiState.value
+        if (state.loginMethod != LoginMethod.PHONE) return
+        if (state.smsActiveField == SmsInputField.CODE &&
+            SmsLoginValidator.isValidCode(state.smsCode) &&
+            !state.isSmsLoggingIn
+        ) {
+            submitSmsLogin()
+        }
+    }
+
     fun enterFolderSelection() {
         qrPollJob?.cancel()
+        smsCountdownJob?.cancel()
         val user = _uiState.value.userInfo
         if (user == null) {
             enterQrLogin()
@@ -417,6 +699,10 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout() {
         qrPollJob?.cancel()
+        smsSendJob?.cancel()
+        smsLoginJob?.cancel()
+        smsCountdownJob?.cancel()
+        smsCaptchaKey = ""
         folderLoadJob?.cancel()
         playResolveJob?.cancel()
         playerController.stop()

@@ -7,6 +7,7 @@ import com.biliktv.data.model.PlaybackMediaInfo
 import com.biliktv.data.model.QrCodeSession
 import com.biliktv.data.model.QrPollStatus
 import com.biliktv.data.model.QualityOption
+import com.biliktv.data.model.SmsSendTicket
 import com.biliktv.data.model.UserInfo
 import com.biliktv.data.model.VideoPart
 import com.biliktv.util.PinyinSearch
@@ -16,9 +17,12 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class BiliApiClient(
@@ -52,6 +56,42 @@ class BiliApiClient(
             builder.header("Cookie", cookie)
         }
         return builder.build()
+    }
+
+    /** passport 域下的表单 POST（发送短信、短信登录均走 application/x-www-form-urlencoded） */
+    private fun buildPassportPost(url: String, form: Map<String, String>): Request {
+        val encoded = form.entries.joinToString("&") { (key, value) ->
+            "${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
+        }
+        val builder = Request.Builder()
+            .url(url)
+            .post(encoded.toRequestBody(FORM_MEDIA_TYPE))
+            .header("User-Agent", DESKTOP_USER_AGENT)
+            .header("Referer", PASSPORT_LOGIN_REFERER)
+            .header("Origin", "https://passport.bilibili.com")
+            .header("Accept", "application/json, text/plain, */*")
+
+        val cookie = sessionStore.getCookieHeader()
+        if (cookie.isNotBlank()) {
+            builder.header("Cookie", cookie)
+        }
+        return builder.build()
+    }
+
+    private fun parseCookieHeaders(headers: List<String>): Map<String, String> {
+        val cookies = LinkedHashMap<String, String>()
+        for (header in headers) {
+            val pair = header.substringBefore(';').trim()
+            val eq = pair.indexOf('=')
+            if (eq > 0) {
+                val key = pair.substring(0, eq).trim()
+                val value = pair.substring(eq + 1).trim()
+                if (key.isNotEmpty() && value.isNotEmpty()) {
+                    cookies[key] = value
+                }
+            }
+        }
+        return cookies
     }
 
     private suspend fun ensureBuvidIfNeeded() {
@@ -106,19 +146,7 @@ class BiliApiClient(
                     86090 -> QrPollStatus.WaitingConfirm
                     86038 -> QrPollStatus.Expired
                     0 -> {
-                        val cookies = LinkedHashMap<String, String>()
-                        // Parse Set-Cookie headers
-                        for (header in setCookies) {
-                            val pair = header.substringBefore(';').trim()
-                            val eq = pair.indexOf('=')
-                            if (eq > 0) {
-                                val k = pair.substring(0, eq).trim()
-                                val v = pair.substring(eq + 1).trim()
-                                if (k.isNotEmpty() && v.isNotEmpty()) {
-                                    cookies[k] = v
-                                }
-                            }
-                        }
+                        val cookies = LinkedHashMap<String, String>(parseCookieHeaders(setCookies))
                         // Also parse cross-domain callback URL query params as fallback
                         val callbackUrl = data.str("url")
                         val httpUrl = callbackUrl.toHttpUrlOrNull()
@@ -145,6 +173,112 @@ class BiliApiClient(
         } catch (t: Throwable) {
             QrPollStatus.Error(t.message ?: "网络异常")
         }
+    }
+
+    /**
+     * 发送手机号短信验证码。
+     * 若 B站返回风控/极验相关错误码，错误信息会明确提示改用扫码登录。
+     */
+    suspend fun sendSmsCode(tel: String, countryCode: Int = 86): Result<SmsSendTicket> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ensureBuvidIfNeeded()
+                val form = mapOf(
+                    "tel" to tel,
+                    "cid" to countryCode.toString(),
+                    "source" to SMS_LOGIN_SOURCE,
+                    "token" to "",
+                    "challenge" to "",
+                    "validate" to "",
+                    "seccode" to ""
+                )
+                val req = buildPassportPost(SMS_SEND_URL, form)
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string() ?: error("短信接口无响应")
+                    val root = gson.fromJson(body, JsonObject::class.java)
+                    val code = root.int("code", -1)
+                    val data = root.getAsJsonObject("data")
+                    if (code != 0) {
+                        error(smsSendErrorMessage(code, root.str("message")))
+                    }
+                    SmsSendTicket(
+                        captchaKey = data?.str("captcha_key").orEmpty(),
+                        needCaptcha = false
+                    )
+                }
+            }
+        }
+
+    /**
+     * 使用手机号 + 短信验证码登录，成功后写入登录态并返回 cookie。
+     * [captchaKey] 来自 [sendSmsCode] 的返回值。
+     */
+    suspend fun loginWithSmsCode(
+        tel: String,
+        code: String,
+        captchaKey: String,
+        countryCode: Int = 86
+    ): Result<Map<String, String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val form = mapOf(
+                "cid" to countryCode.toString(),
+                "tel" to tel,
+                "code" to code,
+                "source" to SMS_LOGIN_SOURCE,
+                "captcha_key" to captchaKey,
+                "csrf" to sessionStore.getCookies()["bili_jct"].orEmpty()
+            )
+            val req = buildPassportPost(SMS_LOGIN_URL, form)
+            okHttpClient.newCall(req).execute().use { resp ->
+                val setCookies = resp.headers("Set-Cookie")
+                val body = resp.body?.string() ?: error("登录接口无响应")
+                val root = gson.fromJson(body, JsonObject::class.java)
+                val apiCode = root.int("code", -1)
+                if (apiCode != 0) {
+                    error(smsLoginErrorMessage(apiCode, root.str("message")))
+                }
+
+                val data = root.getAsJsonObject("data")
+                val cookies = LinkedHashMap<String, String>(parseCookieHeaders(setCookies))
+                // 部分环境下凭证通过回调 URL 返回，补齐兜底解析
+                val httpUrl = data?.str("url")?.toHttpUrlOrNull()
+                if (httpUrl != null) {
+                    listOf("DedeUserID", "DedeUserID__ckMd5", "SESSDATA", "bili_jct", "sid").forEach { key ->
+                        val value = httpUrl.queryParameter(key)
+                        if (!value.isNullOrBlank()) {
+                            cookies[key] = URLDecoder.decode(value, "UTF-8")
+                        }
+                    }
+                }
+
+                if (cookies["SESSDATA"].isNullOrBlank()) {
+                    error("登录失败：未获取到登录凭证 (SESSDATA)")
+                }
+
+                sessionStore.saveCookies(cookies, data?.str("refresh_token"))
+                ensureBuvidIfNeeded()
+                cookies
+            }
+        }
+    }
+
+    private fun smsSendErrorMessage(apiCode: Int, serverMessage: String): String = when (apiCode) {
+        1002 -> "手机号格式不正确，请检查后重试"
+        1003 -> "验证码已发送，请勿频繁获取"
+        1025 -> "该手机号在哔哩哔哩有过永久封禁记录，无法登录"
+        2400 -> "登录秘钥已失效，请重新获取验证码"
+        2406, -105, -352 -> "B站风控要求人机验证（极验滑块），当前无法直接下发短信，请改用扫码登录"
+        86203 -> "该手机号今日短信发送次数已达上限，请明天再试"
+        else -> serverMessage.ifBlank { "发送验证码失败 ($apiCode)" }
+    }
+
+    private fun smsLoginErrorMessage(apiCode: Int, serverMessage: String): String = when (apiCode) {
+        1002 -> "手机号格式不正确"
+        1003 -> "短信验证码错误或已失效"
+        2400 -> "登录秘钥已失效，请重新获取验证码"
+        2406, -105, -352 -> "B站风控要求人机验证（极验滑块），请改用扫码登录"
+        86203 -> "短信验证码校验失败次数过多，请稍后再试"
+        else -> serverMessage.ifBlank { "登录失败 ($apiCode)" }
     }
 
     suspend fun getNavInfo(): Result<UserInfo> = withContext(Dispatchers.IO) {
@@ -509,5 +643,10 @@ class BiliApiClient(
         const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
         const val DEFAULT_REFERER = "https://www.bilibili.com/"
+        const val PASSPORT_LOGIN_REFERER = "https://passport.bilibili.com/login"
+        const val SMS_SEND_URL = "https://passport.bilibili.com/x/passport-login/web/sms/send"
+        const val SMS_LOGIN_URL = "https://passport.bilibili.com/x/passport-login/web/login/sms"
+        const val SMS_LOGIN_SOURCE = "main-fe-header"
+        private val FORM_MEDIA_TYPE = "application/x-www-form-urlencoded".toMediaType()
     }
 }

@@ -33,8 +33,8 @@ import com.biliktv.ui.KtvViewModel
 import com.biliktv.ui.components.UpdateDialog
 import com.biliktv.ui.screens.FolderSelectionScreen
 import com.biliktv.ui.screens.KtvHallScreen
+import com.biliktv.ui.screens.LoginScreen
 import com.biliktv.ui.screens.PlayerFullscreenScreen
-import com.biliktv.ui.screens.QrLoginScreen
 import com.biliktv.ui.theme.AnimeStageBackdrop
 import com.biliktv.ui.theme.BiliKtvTheme
 import com.biliktv.ui.theme.BiliTvMascotIcon
@@ -126,9 +126,16 @@ private fun BiliKtvApp(
         }
 
         AppScreen.QR_LOGIN -> {
-            QrLoginScreen(
+            LoginScreen(
                 uiState = uiState,
+                onSelectLoginMethod = { viewModel.selectLoginMethod(it) },
                 onRefreshQr = { viewModel.refreshQrCode() },
+                onAppendSmsDigit = { viewModel.appendSmsDigit(it) },
+                onBackspaceSmsDigit = { viewModel.backspaceSmsDigit() },
+                onClearSmsField = { viewModel.clearSmsField() },
+                onSelectSmsField = { viewModel.selectSmsField(it) },
+                onSendSmsCode = { viewModel.sendSmsCode() },
+                onSubmitSmsLogin = { viewModel.submitSmsLogin() },
                 onOpenUpdate = { viewModel.openUpdateDialog() }
             )
         }

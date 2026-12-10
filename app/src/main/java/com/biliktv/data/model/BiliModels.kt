@@ -14,6 +14,16 @@ data class QrCodeSession(
     val qrcodeKey: String
 )
 
+/**
+ * 短信验证码下发结果。
+ * [captchaKey] 由 B站返回，提交验证码登录时必须原样回传；
+ * [needCaptcha] 为 true 表示 B站要求极验人机验证，当前会话无法继续短信路径。
+ */
+data class SmsSendTicket(
+    val captchaKey: String = "",
+    val needCaptcha: Boolean = false
+)
+
 sealed interface QrPollStatus {
     data object WaitingScan : QrPollStatus
     data object WaitingConfirm : QrPollStatus

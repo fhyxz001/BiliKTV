@@ -47,6 +47,8 @@ import com.biliktv.ui.theme.AnimeStageBackdrop
 import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
+import com.biliktv.ui.theme.WindowBreakpoint
+import com.biliktv.ui.theme.rememberWindowBreakpoint
 
 @Composable
 fun FolderSelectionScreen(
@@ -56,6 +58,19 @@ fun FolderSelectionScreen(
     onOpenUpdate: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val breakpoint = rememberWindowBreakpoint()
+    val isCompact = breakpoint == WindowBreakpoint.COMPACT
+    val isMedium = breakpoint == WindowBreakpoint.MEDIUM
+    val gridColumns = when (breakpoint) {
+        WindowBreakpoint.COMPACT -> 1
+        WindowBreakpoint.MEDIUM -> 2
+        WindowBreakpoint.EXPANDED -> 3
+    }
+    val horizontalPad = if (isCompact) 16.dp else if (isMedium) 24.dp else 42.dp
+    val verticalPad = if (isCompact) 14.dp else if (isMedium) 18.dp else 28.dp
+    val titleSize = if (isCompact) 19.sp else if (isMedium) 22.sp else 26.sp
+    val mascotSize = if (isCompact) 36.dp else if (isMedium) 40.dp else 48.dp
+
     AnimeStageBackdrop(
         backgroundResId = R.drawable.bg_anime_idol_lounge,
         scrimLeftAlpha = 0.80f,
@@ -64,133 +79,74 @@ fun FolderSelectionScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 42.dp, vertical = 28.dp)
+                .padding(horizontal = horizontalPad, vertical = verticalPad)
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BiliTvMascotIcon(size = 48.dp)
-                    Spacer(Modifier.width(14.dp))
+            if (isCompact) {
+                // 手机竖屏：标题与操作分两行，避免横向溢出
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BiliTvMascotIcon(size = mascotSize)
+                    Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
                             text = "选择你的 KTV 曲库收藏夹",
-                            fontSize = 26.sp,
+                            fontSize = titleSize,
                             fontWeight = FontWeight.Bold,
                             color = KtvColors.BiliPinkLight
                         )
                         Text(
-                            text = "挑选好收藏夹后，立刻进入粉色二次元舞台点歌台 ♪",
-                            fontSize = 14.sp,
+                            text = "挑选后立刻进入点歌台 ♪",
+                            fontSize = 12.sp,
                             color = KtvColors.TextSecondary
                         )
                     }
                 }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val user = uiState.userInfo
-                    if (user != null) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(KtvColors.Surface)
-                                .border(1.dp, KtvColors.BiliPink.copy(alpha = 0.45f), RoundedCornerShape(50))
-                                .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AsyncImage(
-                                model = user.face,
-                                contentDescription = user.uname,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                            Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.height(10.dp))
+                FolderActionRow(
+                    uiState = uiState,
+                    compact = true,
+                    onRefreshFolders = onRefreshFolders,
+                    onOpenUpdate = onOpenUpdate,
+                    onLogout = onLogout
+                )
+            } else {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BiliTvMascotIcon(size = mascotSize)
+                        Spacer(Modifier.width(14.dp))
+                        Column {
                             Text(
-                                text = user.uname,
-                                color = KtvColors.TextPrimary,
+                                text = "选择你的 KTV 曲库收藏夹",
+                                fontSize = titleSize,
+                                fontWeight = FontWeight.Bold,
+                                color = KtvColors.BiliPinkLight
+                            )
+                            Text(
+                                text = "挑选好收藏夹后，立刻进入粉色二次元舞台点歌台 ♪",
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                    }
-
-                    KtvFocusableSurface(
-                        onClick = onRefreshFolders,
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) { isFocused ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                tint = if (isFocused) KtvColors.Gold else KtvColors.BiliPinkLight,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "刷新",
-                                color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                                fontSize = 14.sp
+                                color = KtvColors.TextSecondary
                             )
                         }
                     }
 
-                    Spacer(Modifier.width(10.dp))
-
-                    KtvFocusableSurface(
-                        onClick = onOpenUpdate,
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) { isFocused ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = null,
-                                tint = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "检查更新",
-                                color = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.width(10.dp))
-
-                    KtvFocusableSurface(
-                        onClick = onLogout,
-                        shape = RoundedCornerShape(50),
-                        focusBorderColor = KtvColors.Danger,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                    ) { isFocused ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = null,
-                                tint = if (isFocused) KtvColors.Danger else KtvColors.TextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "切换账号",
-                                color = if (isFocused) KtvColors.Danger else KtvColors.TextSecondary,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
+                    FolderActionRow(
+                        uiState = uiState,
+                        compact = false,
+                        onRefreshFolders = onRefreshFolders,
+                        onOpenUpdate = onOpenUpdate,
+                        onLogout = onLogout
+                    )
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(if (isCompact) 14.dp else 24.dp))
 
             // Content
             Box(modifier = Modifier.fillMaxSize()) {
@@ -225,9 +181,9 @@ fun FolderSelectionScreen(
 
                     else -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(3),
-                            horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            columns = GridCells.Fixed(gridColumns),
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 18.dp),
                             contentPadding = PaddingValues(bottom = 16.dp)
                         ) {
                             items(
@@ -237,6 +193,7 @@ fun FolderSelectionScreen(
                                 FolderCard(
                                     folder = folder,
                                     isLastSelected = uiState.currentFolder?.id == folder.id,
+                                    compact = isCompact,
                                     onClick = { onSelectFolder(folder) }
                                 )
                             }
@@ -249,19 +206,128 @@ fun FolderSelectionScreen(
 }
 
 @Composable
+private fun FolderActionRow(
+    uiState: KtvUiState,
+    compact: Boolean,
+    onRefreshFolders: () -> Unit,
+    onOpenUpdate: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val user = uiState.userInfo
+        if (user != null && !compact) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(KtvColors.Surface)
+                    .border(1.dp, KtvColors.BiliPink.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = user.face,
+                    contentDescription = user.uname,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = user.uname,
+                    color = KtvColors.TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+        }
+
+        val actionFontSize = if (compact) 12.sp else 14.sp
+        val iconSize = if (compact) 15.dp else 18.dp
+        val actionVPad = if (compact) 7.dp else 10.dp
+
+        KtvFocusableSurface(
+            onClick = onRefreshFolders,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp, vertical = actionVPad)
+        ) { isFocused ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    tint = if (isFocused) KtvColors.Gold else KtvColors.BiliPinkLight,
+                    modifier = Modifier.size(iconSize)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("刷新", color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary, fontSize = actionFontSize)
+            }
+        }
+
+        Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+
+        KtvFocusableSurface(
+            onClick = onOpenUpdate,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp, vertical = actionVPad)
+        ) { isFocused ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.SystemUpdate,
+                    contentDescription = null,
+                    tint = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue,
+                    modifier = Modifier.size(iconSize)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("检查更新", color = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue, fontSize = actionFontSize)
+            }
+        }
+
+        Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+
+        KtvFocusableSurface(
+            onClick = onLogout,
+            shape = RoundedCornerShape(50),
+            focusBorderColor = KtvColors.Danger,
+            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp, vertical = actionVPad)
+        ) { isFocused ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                    contentDescription = null,
+                    tint = if (isFocused) KtvColors.Danger else KtvColors.TextSecondary,
+                    modifier = Modifier.size(iconSize)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "切换账号",
+                    color = if (isFocused) KtvColors.Danger else KtvColors.TextSecondary,
+                    fontSize = actionFontSize
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun FolderCard(
     folder: FavFolder,
     isLastSelected: Boolean,
+    compact: Boolean,
     onClick: () -> Unit
 ) {
+    val cardHeight = if (compact) 112.dp else 136.dp
+    val coverWidth = if (compact) 104.dp else 126.dp
+    val coverHeight = if (compact) 84.dp else 106.dp
+
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         selected = isLastSelected,
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(if (compact) 10.dp else 14.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(136.dp)
+            .height(cardHeight)
     ) { isFocused ->
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -269,8 +335,8 @@ private fun FolderCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(126.dp)
-                    .height(106.dp)
+                    .width(coverWidth)
+                    .height(coverHeight)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.linearGradient(listOf(Color(0xFF4B1E4E), Color(0xFF281845)))
@@ -310,7 +376,7 @@ private fun FolderCard(
                 }
             }
 
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(if (compact) 10.dp else 14.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -343,7 +409,7 @@ private fun FolderCard(
                 Text(
                     text = folder.title,
                     color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                    fontSize = 17.sp,
+                    fontSize = if (compact) 15.sp else 17.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
