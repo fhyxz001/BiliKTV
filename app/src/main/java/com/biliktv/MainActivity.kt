@@ -146,7 +146,10 @@ private fun BiliKtvApp(
                 onSelectFolder = { viewModel.openFolder(it) },
                 onRefreshFolders = { viewModel.enterFolderSelection() },
                 onOpenUpdate = { viewModel.openUpdateDialog() },
-                onLogout = { viewModel.logout() }
+                onLogout = { viewModel.logout() },
+                onImportPlaylist = { title, aids, cb ->
+                    viewModel.importSharedPlaylist(title, aids, cb)
+                }
             )
         }
 

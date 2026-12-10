@@ -1373,6 +1373,29 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun importSharedPlaylist(
+        title: String,
+        aids: List<Long>,
+        onResult: (Result<Int>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val createResult = apiClient.createFavFolder(title)
+            if (createResult.isFailure) {
+                onResult(Result.failure(createResult.exceptionOrNull() ?: Exception("创建收藏夹失败")))
+                return@launch
+            }
+            val mediaId = createResult.getOrThrow()
+            var addedCount = 0
+            aids.forEach { aid ->
+                if (apiClient.addVideoToFavFolder(mediaId, aid).isSuccess) {
+                    addedCount++
+                }
+            }
+            enterFolderSelection()
+            onResult(Result.success(addedCount))
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         playerController.release()

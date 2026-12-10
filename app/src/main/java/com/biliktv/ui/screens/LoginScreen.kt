@@ -263,41 +263,12 @@ private fun LoginMethodCard(
             .padding(cardPadding),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Login method switcher
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LoginMethodTab(
-                method = LoginMethod.QR,
-                selected = !isPhoneLogin,
-                compact = compact,
-                modifier = Modifier.weight(1f)
-            ) { onSelectLoginMethod(LoginMethod.QR) }
-            LoginMethodTab(
-                method = LoginMethod.APP_AUTH,
-                selected = isPhoneLogin,
-                compact = compact,
-                modifier = Modifier.weight(1f)
-            ) { onSelectLoginMethod(LoginMethod.APP_AUTH) }
-        }
-
-        Spacer(Modifier.height(if (compact) 12.dp else 16.dp))
-
-        if (isPhoneLogin) {
-            BiliAppAuthPanel(
-                uiState = uiState,
-                compact = compact,
-                onRefreshQr = onRefreshQr
-            )
-        } else {
-            QrCodePanel(
-                uiState = uiState,
-                qrSize = qrSize,
-                compact = compact,
-                onRefreshQr = onRefreshQr
-            )
-        }
+        QrCodePanel(
+            uiState = uiState,
+            qrSize = qrSize,
+            compact = compact,
+            onRefreshQr = onRefreshQr
+        )
 
         Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
         Row(horizontalArrangement = Arrangement.Center) {
@@ -472,29 +443,97 @@ private fun QrCodePanel(
 
         Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val context = LocalContext.current
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             KtvFocusableSurface(
                 onClick = onRefreshQr,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(8.dp),
                 containerColor = KtvColors.SurfaceElevated,
                 contentPadding = PaddingValues(
-                    horizontal = if (compact) 14.dp else 18.dp,
-                    vertical = if (compact) 9.dp else 12.dp
-                )
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 9.dp else 11.dp
+                ),
+                modifier = Modifier.weight(1f)
             ) { isFocused ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        tint = if (isFocused) KtvColors.Gold else KtvColors.BiliPinkLight,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "刷新二维码",
                         color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                        fontSize = if (compact) 12.sp else 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            KtvFocusableSurface(
+                onClick = {
+                    if (uiState.isQrExpired) {
+                        onRefreshQr()
+                    } else {
+                        Toast.makeText(context, "正在检测登录状态...", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                shape = RoundedCornerShape(8.dp),
+                containerColor = KtvColors.SurfaceElevated,
+                contentPadding = PaddingValues(
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 9.dp else 11.dp
+                ),
+                modifier = Modifier.weight(1f)
+            ) { isFocused ->
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "检查登录",
+                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            KtvFocusableSurface(
+                onClick = {
+                    val authUrl = uiState.qrLoginUrl
+                    if (authUrl.isNullOrBlank() || uiState.isQrExpired) {
+                        onRefreshQr()
+                    } else {
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            Toast.makeText(
+                                context,
+                                "未检测到哔哩哔哩 App，请使用扫码登录",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(8.dp),
+                containerColor = KtvColors.GoldMuted,
+                focusedContainerColor = KtvColors.Gold.copy(alpha = 0.28f),
+                unfocusedBorderColor = KtvColors.Gold,
+                focusBorderColor = KtvColors.GoldSoft,
+                contentPadding = PaddingValues(
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 9.dp else 11.dp
+                ),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "APP授权",
+                        color = KtvColors.Gold,
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }

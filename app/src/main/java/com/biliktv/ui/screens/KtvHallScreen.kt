@@ -1,12 +1,14 @@
 package com.biliktv.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -51,7 +53,10 @@ import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,7 +75,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +90,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.biliktv.R
+import com.biliktv.util.PlaylistShareCodec
+import com.biliktv.util.QrCodeGenerator
 import com.biliktv.data.model.KtvSongItem
 import com.biliktv.data.model.QueueEntry
 import com.biliktv.data.model.VideoPart
@@ -126,6 +137,7 @@ fun KtvHallScreen(
     onOpenUpdate: () -> Unit
 ) {
     var clickPlaysImmediately by remember { mutableStateOf(false) }
+    var showShareDialog by remember { mutableStateOf(false) }
     var actionMenuSong by remember { mutableStateOf<KtvSongItem?>(null) }
 
     val breakpoint = rememberWindowBreakpoint()
@@ -197,7 +209,8 @@ fun KtvHallScreen(
                 onSwitchFolder = onSwitchFolder,
                 onOpenQueue = { onSelectSection(HallSection.QUEUE_LIST) },
                 onOpenFullscreen = onOpenFullscreen,
-                onOpenUpdate = onOpenUpdate
+                onOpenUpdate = onOpenUpdate,
+                onSharePlaylist = { showShareDialog = true }
             )
 
             Spacer(Modifier.height(14.dp))
@@ -394,6 +407,14 @@ fun KtvHallScreen(
             )
         }
 
+        if (showShareDialog) {
+            SharePlaylistDialog(
+                defaultTitle = uiState.currentFolder?.title ?: "BiliKTV 歌单",
+                songs = uiState.songs,
+                onDismiss = { showShareDialog = false }
+            )
+        }
+
         // Song quick action dialog (on long-press)
         val menuSong = actionMenuSong
         if (menuSong != null) {
@@ -429,7 +450,8 @@ private fun HallTopBar(
     onSwitchFolder: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenFullscreen: () -> Unit,
-    onOpenUpdate: () -> Unit
+    onOpenUpdate: () -> Unit,
+    onSharePlaylist: () -> Unit
 ) {
     if (compact) {
         // 手机竖屏：顶部栏拆成两行，避免横向溢出
@@ -477,6 +499,25 @@ private fun HallTopBar(
                         }
                         Spacer(Modifier.width(8.dp))
                     }
+
+                    KtvFocusableSurface(
+                        onClick = onSharePlaylist,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) { isFocused ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "分享歌单",
+                                tint = if (isFocused) KtvColors.Gold else KtvColors.TextSecondary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("分享", color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary, fontSize = 11.sp)
+                        }
+                    }
+
+                    Spacer(Modifier.width(6.dp))
 
                     KtvFocusableSurface(
                         onClick = onOpenUpdate,
@@ -2020,5 +2061,209 @@ private fun DialogActionRow(
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SharePlaylistDialog(
+    defaultTitle: String,
+    songs: List<KtvSongItem>,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var selectedAids by remember(songs) {
+        mutableStateOf(songs.take(10).map { it.aid }.toSet())
+    }
+    val shareUri = remember(defaultTitle, selectedAids) {
+        if (selectedAids.isEmpty()) "" else PlaylistShareCodec.encode(defaultTitle, selectedAids.toList())
+    }
+    val qrBitmap = remember(shareUri) {
+        if (shareUri.isBlank()) null else QrCodeGenerator.generateBitmap(shareUri, 420)
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(KtvColors.Surface)
+                .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
+                .padding(18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "分享歌单",
+                    color = KtvColors.TextPrimary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "已选 ${selectedAids.size} 首",
+                    color = KtvColors.Gold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // Dynamic QR Code preview
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(168.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (qrBitmap != null) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = "歌单分享二维码",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = "请至少勾选 1 首歌曲",
+                        color = KtvColors.BgDeep,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "勾选歌曲动态生成二维码",
+                    color = KtvColors.TextMuted,
+                    fontSize = 12.sp
+                )
+                Text(
+                    text = if (selectedAids.size == songs.size) "取消全选" else "全选",
+                    color = KtvColors.Gold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.combinedClickable(
+                        onClick = {
+                            selectedAids = if (selectedAids.size == songs.size) {
+                                emptySet()
+                            } else {
+                                songs.map { it.aid }.toSet()
+                            }
+                        }
+                    )
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp)
+            ) {
+                items(songs, key = { "${it.aid}_${it.indexNumber}" }) { song ->
+                    val checked = selectedAids.contains(song.aid)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = {
+                                    selectedAids = if (checked) {
+                                        selectedAids - song.aid
+                                    } else {
+                                        selectedAids + song.aid
+                                    }
+                                }
+                            )
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { isChecked ->
+                                selectedAids = if (isChecked) {
+                                    selectedAids + song.aid
+                                } else {
+                                    selectedAids - song.aid
+                                }
+                            },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = KtvColors.Gold,
+                                uncheckedColor = KtvColors.TextMuted,
+                                checkmarkColor = KtvColors.BgDeep
+                            )
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = song.displayTitle,
+                                color = KtvColors.TextPrimary,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = song.artist.ifBlank { song.upperName },
+                                color = KtvColors.TextMuted,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    HorizontalDivider(thickness = 0.5.dp, color = KtvColors.Hairline)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                KtvFocusableSurface(
+                    onClick = {
+                        if (shareUri.isNotBlank()) {
+                            clipboard.setText(AnnotatedString(shareUri))
+                            Toast.makeText(context, "已复制歌单分享链接", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    containerColor = KtvColors.GoldMuted,
+                    unfocusedBorderColor = KtvColors.Gold,
+                    contentPadding = PaddingValues(vertical = 10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("复制链接", color = KtvColors.Gold, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+
+                KtvFocusableSurface(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(8.dp),
+                    containerColor = KtvColors.SurfaceElevated,
+                    contentPadding = PaddingValues(vertical = 10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("关闭", color = KtvColors.TextPrimary, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
     }
 }

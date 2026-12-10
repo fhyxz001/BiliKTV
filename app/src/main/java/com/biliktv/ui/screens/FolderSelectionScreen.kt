@@ -24,7 +24,23 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
+import android.graphics.ImageDecoder
+import android.os.Build
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.platform.LocalContext
+import com.biliktv.util.PlaylistShareCodec
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +72,8 @@ fun FolderSelectionScreen(
     onSelectFolder: (FavFolder) -> Unit,
     onRefreshFolders: () -> Unit,
     onOpenUpdate: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onImportPlaylist: (String, List<Long>, (Result<Int>) -> Unit) -> Unit
 ) {
     val breakpoint = rememberWindowBreakpoint()
     val isCompact = breakpoint == WindowBreakpoint.COMPACT
@@ -68,6 +85,43 @@ fun FolderSelectionScreen(
     }
     val horizontalPad = if (isCompact) 16.dp else if (isMedium) 24.dp else 42.dp
     val verticalPad = if (isCompact) 14.dp else if (isMedium) 18.dp else 28.dp
+    var showLogoutConfirm by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
+
+    if (showImportDialog) {
+        ImportPlaylistDialog(
+            onDismiss = { showImportDialog = false },
+            onImport = { title, aids, cb ->
+                onImportPlaylist(title, aids, cb)
+            }
+        )
+    }
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            containerColor = KtvColors.Surface,
+            titleContentColor = KtvColors.TextPrimary,
+            textContentColor = KtvColors.TextSecondary,
+            title = { Text("切换账号") },
+            text = { Text("确定要退出当前账号并重新登录吗？") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutConfirm = false
+                        onLogout()
+                    }
+                ) {
+                    Text("确认退出", color = KtvColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text("取消", color = KtvColors.TextSecondary)
+                }
+            }
+        )
+    }
     val titleSize = if (isCompact) 19.sp else if (isMedium) 22.sp else 26.sp
     val mascotSize = if (isCompact) 36.dp else if (isMedium) 40.dp else 48.dp
 
@@ -109,7 +163,8 @@ fun FolderSelectionScreen(
                     compact = true,
                     onRefreshFolders = onRefreshFolders,
                     onOpenUpdate = onOpenUpdate,
-                    onLogout = onLogout
+                    onLogout = { showLogoutConfirm = true },
+                onOpenImport = { showImportDialog = true }
                 )
             } else {
                 // Header
@@ -141,7 +196,8 @@ fun FolderSelectionScreen(
                         compact = false,
                         onRefreshFolders = onRefreshFolders,
                         onOpenUpdate = onOpenUpdate,
-                        onLogout = onLogout
+                        onLogout = { showLogoutConfirm = true },
+                onOpenImport = { showImportDialog = true }
                     )
                 }
             }
@@ -211,7 +267,8 @@ private fun FolderActionRow(
     compact: Boolean,
     onRefreshFolders: () -> Unit,
     onOpenUpdate: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onOpenImport: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val user = uiState.userInfo
@@ -281,6 +338,20 @@ private fun FolderActionRow(
                 Spacer(Modifier.width(6.dp))
                 Text("检查更新", color = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue, fontSize = actionFontSize)
             }
+        }
+
+        Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+
+        KtvFocusableSurface(
+            onClick = onOpenImport,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp, vertical = actionVPad)
+        ) { isFocused ->
+            Text(
+                "导入歌单",
+                color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                fontSize = actionFontSize
+            )
         }
 
         Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
@@ -425,4 +496,133 @@ private fun FolderCard(
             }
         }
     }
+}
+
+@Composable
+private fun ImportPlaylistDialog(
+    onDismiss: () -> Unit,
+    onImport: (String, List<Long>, (Result<Int>) -> Unit) -> Unit
+) {
+    val context = LocalContext.current
+    var linkInput by remember { mutableStateOf("") }
+    var isImporting by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf<String?>(null) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val src = ImageDecoder.createSource(context.contentResolver, uri)
+                ImageDecoder.decodeBitmap(src) { decoder, _, _ ->
+                    decoder.isMutableRequired = true
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+            }
+            val decoded = PlaylistShareCodec.decodeFromBitmap(bitmap)
+            if (decoded != null && PlaylistShareCodec.decode(decoded) != null) {
+                linkInput = decoded
+                statusText = "已识别二维码，点击下方导入"
+            } else {
+                statusText = "未识别到有效的 BiliKTV 歌单二维码"
+            }
+        }.onFailure {
+            statusText = "读取图片失败: ${it.message}"
+        }
+    }
+
+    val parsed = remember(linkInput) { PlaylistShareCodec.decode(linkInput) }
+
+    AlertDialog(
+        onDismissRequest = { if (!isImporting) onDismiss() },
+        containerColor = KtvColors.Surface,
+        titleContentColor = KtvColors.TextPrimary,
+        textContentColor = KtvColors.TextSecondary,
+        title = { Text("导入分享歌单") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = linkInput,
+                    onValueChange = { linkInput = it },
+                    label = { Text("粘贴分享链接 (biliktv://share?...)") },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = KtvColors.Gold,
+                        unfocusedBorderColor = KtvColors.Hairline,
+                        focusedTextColor = KtvColors.TextPrimary,
+                        unfocusedTextColor = KtvColors.TextPrimary,
+                        focusedLabelColor = KtvColors.Gold,
+                        unfocusedLabelColor = KtvColors.TextMuted
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                KtvFocusableSurface(
+                    onClick = { if (!isImporting) imagePicker.launch("image/*") },
+                    shape = RoundedCornerShape(8.dp),
+                    containerColor = KtvColors.SurfaceElevated,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "从相册选择歌单二维码图片",
+                        color = KtvColors.Gold,
+                        fontSize = 13.sp
+                    )
+                }
+                if (parsed != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "歌单「${parsed.title}」· 共 ${parsed.aids.size} 首",
+                        color = KtvColors.TextPrimary,
+                        fontSize = 12.sp
+                    )
+                }
+                if (statusText != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = statusText.orEmpty(),
+                        color = KtvColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = parsed != null && !isImporting,
+                onClick = {
+                    val target = parsed ?: return@TextButton
+                    isImporting = true
+                    statusText = "正在B站创建收藏夹并导入..."
+                    onImport(target.title, target.aids) { result ->
+                        isImporting = false
+                        result.onSuccess { count ->
+                            Toast.makeText(
+                                context,
+                                "已创建收藏夹「${target.title}」并导入 $count 首歌曲",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            onDismiss()
+                        }.onFailure { err ->
+                            statusText = "导入失败: ${err.message}"
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    if (isImporting) "导入中..." else "导入到B站收藏夹",
+                    color = if (parsed != null && !isImporting) KtvColors.Gold else KtvColors.TextMuted
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !isImporting, onClick = onDismiss) {
+                Text("取消", color = KtvColors.TextSecondary)
+            }
+        }
+    )
 }

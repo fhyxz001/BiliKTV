@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -382,6 +383,59 @@ class BiliApiClient(
             result
         }
     }
+
+    suspend fun createFavFolder(title: String, intro: String = "BiliKTV 分享歌单"): Result<Long> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val csrf = sessionStore.getCookies()["bili_jct"].orEmpty()
+                check(csrf.isNotBlank()) { "未登录或缺少 CSRF 凭证" }
+                val form = FormBody.Builder()
+                    .add("title", title.take(20))
+                    .add("intro", intro)
+                    .add("privacy", "0")
+                    .add("csrf", csrf)
+                    .build()
+                val req = Request.Builder()
+                    .url("https://api.bilibili.com/x/v3/fav/folder/add")
+                    .post(form)
+                    .header("Referer", "https://www.bilibili.com/")
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    val root = gson.fromJson(body, JsonObject::class.java)
+                    val code = root.int("code", -1)
+                    check(code == 0) { root.str("message").ifBlank { "创建收藏夹失败 ($code)" } }
+                    val id = root.getAsJsonObject("data")?.long("id") ?: 0L
+                    check(id > 0L) { "创建收藏夹未返回有效 ID" }
+                    id
+                }
+            }
+        }
+
+    suspend fun addVideoToFavFolder(mediaId: Long, aid: Long): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val csrf = sessionStore.getCookies()["bili_jct"].orEmpty()
+                check(csrf.isNotBlank()) { "未登录或缺少 CSRF 凭证" }
+                val form = FormBody.Builder()
+                    .add("rid", aid.toString())
+                    .add("type", "2")
+                    .add("add_media_ids", mediaId.toString())
+                    .add("csrf", csrf)
+                    .build()
+                val req = Request.Builder()
+                    .url("https://api.bilibili.com/x/v3/fav/resource/deal")
+                    .post(form)
+                    .header("Referer", "https://www.bilibili.com/")
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    val root = gson.fromJson(body, JsonObject::class.java)
+                    val code = root.int("code", -1)
+                    check(code == 0) { root.str("message").ifBlank { "添加视频失败 ($code)" } }
+                }
+            }
+        }
 
     data class FolderPageResult(
         val items: List<KtvSongItem>,
