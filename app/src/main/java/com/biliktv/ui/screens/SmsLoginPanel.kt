@@ -108,7 +108,8 @@ internal fun SmsLoginPanel(
             KtvFocusableSurface(
                 onClick = { if (canSend) onSendCode() },
                 shape = RoundedCornerShape(12.dp),
-                containerColor = if (canSend) Color(0xFF44203C) else Color(0xFF2A1732),
+                containerColor = if (canSend) KtvColors.SurfaceElevated else KtvColors.BgStage,
+                unfocusedBorderColor = if (canSend) KtvColors.BorderHighlight else KtvColors.Hairline,
                 contentPadding = PaddingValues(vertical = actionVPad),
                 modifier = Modifier.weight(1f)
             ) {
@@ -122,7 +123,7 @@ internal fun SmsLoginPanel(
                         color = when {
                             !canSend -> KtvColors.TextMuted
                             countdownSec > 0 -> KtvColors.TextSecondary
-                            else -> KtvColors.BiliPinkLight
+                            else -> KtvColors.GoldSoft
                         },
                         fontSize = actionFontSize,
                         fontWeight = FontWeight.SemiBold,
@@ -134,15 +135,16 @@ internal fun SmsLoginPanel(
             KtvFocusableSurface(
                 onClick = { if (canSubmit) onSubmit() },
                 shape = RoundedCornerShape(12.dp),
-                containerColor = if (canSubmit) Color(0xFF5A2144) else Color(0xFF2A1732),
-                focusedContainerColor = if (canSubmit) KtvColors.SurfaceFocused else Color(0xFF3A2340),
+                containerColor = if (canSubmit) KtvColors.GoldMuted else KtvColors.BgStage,
+                focusedContainerColor = if (canSubmit) KtvColors.SurfaceFocused else KtvColors.SurfaceElevated,
+                unfocusedBorderColor = if (canSubmit) KtvColors.Gold else KtvColors.Hairline,
                 contentPadding = PaddingValues(vertical = actionVPad),
                 modifier = Modifier.weight(1f)
             ) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         text = if (isLoggingIn) "登录中..." else "登录",
-                        color = if (canSubmit) KtvColors.TextPrimary else KtvColors.TextMuted,
+                        color = if (canSubmit) KtvColors.Gold else KtvColors.TextMuted,
                         fontSize = actionFontSize,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -220,7 +222,7 @@ internal fun SmsLoginPanel(
                 ) {
                     Text(
                         text = "清空",
-                        color = KtvColors.NeonPink,
+                        color = KtvColors.Danger,
                         fontSize = if (compact) 12.sp else 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -266,11 +268,11 @@ private fun SmsFieldBox(
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        containerColor = if (active) Color(0xFF2A1024) else Color(0xFF160B22),
-        focusedContainerColor = if (active) Color(0xFF3A1530) else Color(0xFF2A1738),
+        containerColor = if (active) KtvColors.SurfaceElevated else KtvColors.BgStage,
+        focusedContainerColor = KtvColors.SurfaceFocused,
         selected = active,
-        selectedBorderColor = KtvColors.BiliPinkLight,
-        unfocusedBorderColor = Color(0x40FB7299),
+        selectedBorderColor = KtvColors.Gold,
+        unfocusedBorderColor = KtvColors.Hairline,
         contentPadding = PaddingValues(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 6.dp else 8.dp),
         modifier = modifier
     ) { isFocused ->
@@ -279,7 +281,7 @@ private fun SmsFieldBox(
                 text = if (active) "$label · 输入中" else label,
                 color = when {
                     isFocused -> KtvColors.Gold
-                    active -> KtvColors.BiliPinkLight
+                    active -> KtvColors.GoldSoft
                     else -> KtvColors.TextMuted
                 },
                 fontSize = if (compact) 10.sp else 11.sp
@@ -288,7 +290,7 @@ private fun SmsFieldBox(
                 text = value.ifBlank { placeholder },
                 color = when {
                     value.isBlank() -> KtvColors.TextMuted
-                    active -> Color(0xFFFFE3F0)
+                    active -> KtvColors.GoldSoft
                     else -> KtvColors.TextPrimary
                 },
                 fontSize = if (compact) 14.sp else 16.sp,
@@ -310,7 +312,7 @@ private fun SmsKeyCell(
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(cornerRadius),
-        containerColor = Color(0xFF1E2544),
+        containerColor = KtvColors.SurfaceElevated,
         contentPadding = PaddingValues(vertical = contentVPad),
         modifier = modifier
     ) { isFocused ->

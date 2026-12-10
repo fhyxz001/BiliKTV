@@ -125,13 +125,13 @@ private fun BiliKtvApp(
                 ) {
                     BiliTvMascotIcon(size = 82.dp)
                     Spacer(Modifier.height(16.dp))
-                    CircularProgressIndicator(color = KtvColors.BiliPinkLight)
+                    CircularProgressIndicator(color = KtvColors.Gold)
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "BiliKTV 粉色二次元点歌台启动中...",
-                        color = KtvColors.BiliPinkLight,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "BiliKTV · 剧场点歌台准备中...",
+                        color = KtvColors.GoldSoft,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

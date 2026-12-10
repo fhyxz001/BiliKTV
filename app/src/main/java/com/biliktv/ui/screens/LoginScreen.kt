@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -77,7 +78,15 @@ fun LoginScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x990E0E10))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0x880E0E10),
+                                    Color(0xCC0E0E10),
+                                    Color(0xEE0E0E10)
+                                )
+                            )
+                        )
                 )
                 Column(
                     modifier = Modifier
@@ -149,7 +158,15 @@ fun LoginScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0x660E0E10))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(0x180E0E10),
+                                        Color(0x550E0E10),
+                                        Color(0xE60E0E10)
+                                    )
+                                )
+                            )
                     )
                     Column(
                         modifier = Modifier
@@ -214,14 +231,34 @@ private fun LoginCard(
     val context = LocalContext.current
 
     Column(
-        modifier = modifier.padding(if (compact) 8.dp else 16.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(KtvColors.Surface)
+            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(18.dp))
+            .padding(if (compact) 18.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Text(
+            text = "手机扫码安全登录",
+            color = KtvColors.TextPrimary,
+            fontSize = if (compact) 15.sp else 17.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "打开手机哔哩哔哩 App 扫一扫",
+            color = KtvColors.TextMuted,
+            fontSize = 12.sp
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         Box(
             modifier = Modifier
                 .size(qrSize)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color.White)
+                .border(1.dp, KtvColors.BorderHighlight, RoundedCornerShape(12.dp))
                 .padding(if (compact) 10.dp else 12.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -312,8 +349,8 @@ private fun LoginCard(
                     }
                 },
                 shape = RoundedCornerShape(8.dp),
-                containerColor = KtvColors.SurfaceElevated,
-                unfocusedBorderColor = KtvColors.Hairline,
+                containerColor = KtvColors.GoldMuted,
+                unfocusedBorderColor = KtvColors.BorderHighlight,
                 focusBorderColor = KtvColors.Gold,
                 contentPadding = PaddingValues(vertical = 10.dp),
                 modifier = Modifier.weight(1f)
@@ -321,7 +358,7 @@ private fun LoginCard(
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "APP授权登录",
-                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                        color = if (isFocused) KtvColors.Gold else KtvColors.GoldSoft,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1

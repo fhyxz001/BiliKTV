@@ -2,7 +2,9 @@ package com.biliktv.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -189,7 +192,28 @@ fun FolderSelectionScreen(
                 }
             }
 
-            Spacer(Modifier.height(if (isCompact) 14.dp else 24.dp))
+            Spacer(Modifier.height(if (isCompact) 12.dp else 18.dp))
+
+            if (!uiState.isLoadingFolders && uiState.folders.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "选择点歌曲库",
+                        color = KtvColors.GoldSoft,
+                        fontSize = if (isCompact) 14.sp else 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "共 ${uiState.folders.size} 个收藏夹与合集",
+                        color = KtvColors.TextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+                Spacer(Modifier.height(if (isCompact) 10.dp else 12.dp))
+            }
 
             // Content
             Box(modifier = Modifier.fillMaxSize()) {
@@ -199,7 +223,7 @@ fun FolderSelectionScreen(
                             modifier = Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            CircularProgressIndicator(color = KtvColors.BiliPink)
+                            CircularProgressIndicator(color = KtvColors.Gold)
                             Spacer(Modifier.height(14.dp))
                             Text("正在读取 B站收藏夹列表...", color = KtvColors.TextSecondary, fontSize = 16.sp)
                         }
@@ -217,7 +241,7 @@ fun FolderSelectionScreen(
                                 shape = RoundedCornerShape(50),
                                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                             ) {
-                                Text("重新加载", color = KtvColors.BiliPinkLight, fontSize = 16.sp)
+                                Text("重新加载", color = KtvColors.GoldSoft, fontSize = 16.sp)
                             }
                         }
                     }
@@ -259,7 +283,10 @@ private fun FolderActionRow(
     onLogout: () -> Unit,
     onOpenImport: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = if (compact) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         val user = uiState.userInfo
         if (user != null && !compact) {
             Row(
@@ -302,7 +329,7 @@ private fun FolderActionRow(
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = null,
-                    tint = if (isFocused) KtvColors.Gold else KtvColors.BiliPinkLight,
+                    tint = if (isFocused) KtvColors.Gold else KtvColors.GoldSoft,
                     modifier = Modifier.size(iconSize)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -321,11 +348,11 @@ private fun FolderActionRow(
                 Icon(
                     imageVector = Icons.Rounded.SystemUpdate,
                     contentDescription = null,
-                    tint = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue,
+                    tint = if (isFocused) KtvColors.Gold else KtvColors.TextSecondary,
                     modifier = Modifier.size(iconSize)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("检查更新", color = if (isFocused) KtvColors.Gold else KtvColors.BiliBlue, fontSize = actionFontSize)
+                Text("检查更新", color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary, fontSize = actionFontSize)
             }
         }
 
@@ -382,8 +409,9 @@ private fun FolderCard(
 
     KtvFocusableSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         selected = isLastSelected,
+        focusedScale = 1.035f,
         contentPadding = PaddingValues(if (compact) 10.dp else 14.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -397,14 +425,20 @@ private fun FolderCard(
                 modifier = Modifier
                     .width(coverWidth)
                     .height(coverHeight)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KtvColors.SurfaceElevated),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(KtvColors.BgStage),
                 contentAlignment = Alignment.Center
             ) {
                 val covers = folder.previewCovers
                 if (covers.size >= 2) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(1.5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+                        ) {
                             AsyncImage(
                                 model = covers[0],
                                 contentDescription = folder.title,
@@ -419,7 +453,10 @@ private fun FolderCard(
                             )
                         }
                         if (covers.size >= 3) {
-                            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+                            ) {
                                 AsyncImage(
                                     model = covers[2],
                                     contentDescription = folder.title,
@@ -455,7 +492,7 @@ private fun FolderCard(
                     Icon(
                         imageVector = Icons.Rounded.LibraryMusic,
                         contentDescription = null,
-                        tint = KtvColors.BiliPinkLight,
+                        tint = KtvColors.GoldSoft,
                         modifier = Modifier.size(44.dp)
                     )
                 }
@@ -466,13 +503,15 @@ private fun FolderCard(
                         .padding(6.dp)
                         .clip(RoundedCornerShape(50))
                         .background(KtvColors.OverlayDark)
+                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = "${folder.mediaCount} 首",
-                        color = KtvColors.BiliPinkLight,
+                        color = KtvColors.GoldSoft,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
@@ -491,6 +530,46 @@ private fun FolderCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val sourceLabel = when {
+                        folder.sourceType == FolderSourceType.SEASON -> "订阅合集"
+                        folder.isCollected -> "收藏合集"
+                        else -> "我的收藏"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(KtvColors.SurfaceElevated)
+                            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = sourceLabel,
+                            color = KtvColors.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    if (isLastSelected) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(KtvColors.GoldMuted)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "上次使用",
+                                color = KtvColors.Gold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
         }
     }

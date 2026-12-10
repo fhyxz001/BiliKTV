@@ -106,7 +106,7 @@ fun UpdateDialog(
                         Icon(
                             imageVector = Icons.Rounded.Router,
                             contentDescription = null,
-                            tint = KtvColors.NeonCyan,
+                            tint = KtvColors.Gold,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
@@ -145,7 +145,7 @@ fun UpdateDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = KtvColors.Gold,
-                            unfocusedBorderColor = Color(0x44FFFFFF),
+                            unfocusedBorderColor = KtvColors.Hairline,
                             focusedTextColor = KtvColors.TextPrimary,
                             unfocusedTextColor = KtvColors.TextPrimary,
                             disabledTextColor = KtvColors.TextMuted,
@@ -179,9 +179,9 @@ fun UpdateDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0x880C1022))
-                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(KtvColors.BgStage)
+                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
                     .padding(14.dp)
             ) {
                 when {
@@ -219,8 +219,8 @@ fun UpdateDialog(
                         if (state.totalBytes > 0L) {
                             LinearProgressIndicator(
                                 progress = { progress },
-                                color = KtvColors.NeonPink,
-                                trackColor = Color(0x33FFFFFF),
+                                color = KtvColors.Gold,
+                                trackColor = KtvColors.Hairline,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
@@ -235,13 +235,13 @@ fun UpdateDialog(
                                     totalMb,
                                     (progress * 100).toInt()
                                 ),
-                                color = KtvColors.NeonCyan,
+                                color = KtvColors.GoldSoft,
                                 fontSize = 12.sp
                             )
                         } else {
                             LinearProgressIndicator(
-                                color = KtvColors.NeonPink,
-                                trackColor = Color(0x33FFFFFF),
+                                color = KtvColors.Gold,
+                                trackColor = KtvColors.Hairline,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
@@ -251,7 +251,7 @@ fun UpdateDialog(
                             val dlMb = state.downloadedBytes / (1024f * 1024f)
                             Text(
                                 text = "已下载 %.2f MB...".format(dlMb),
-                                color = KtvColors.NeonCyan,
+                                color = KtvColors.GoldSoft,
                                 fontSize = 12.sp
                             )
                         }
@@ -329,13 +329,13 @@ fun UpdateDialog(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
-                            tint = KtvColors.NeonCyan,
+                            tint = KtvColors.GoldSoft,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "检查最新",
-                            color = KtvColors.NeonCyan,
+                            color = KtvColors.TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -347,7 +347,8 @@ fun UpdateDialog(
                     KtvFocusableSurface(
                         onClick = onDownloadAndInstall,
                         shape = RoundedCornerShape(10.dp),
-                        containerColor = KtvColors.NeonPink.copy(alpha = 0.28f),
+                        containerColor = KtvColors.GoldMuted,
+                        unfocusedBorderColor = KtvColors.BorderHighlight,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

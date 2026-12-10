@@ -52,6 +52,7 @@ object KtvColors {
     val Gold = Color(0xFFD4AF37)
     val GoldSoft = Color(0xFFE5C76B)
     val GoldMuted = Color(0x33D4AF37)
+    val BorderHighlight = Color(0x66D4AF37)
 
     // Semantic aliases mapped to the restrained Dark Theater palette
     val BiliPink = Gold
@@ -67,8 +68,10 @@ object KtvColors {
     val TextSecondary = Color(0xFFA1A1AA)
     val TextMuted = Color(0xFF71717A)
     val Success = Color(0xFF4ADE80)
+    val SuccessMuted = Color(0x284ADE80)
     val Danger = Color(0xFFEF4444)
     val OverlayDark = Color(0xE60E0E10)
+    val SurfaceGlass = Color(0xD9141417)
 }
 
 val KtvStageBackgroundBrush = Brush.verticalGradient(
@@ -111,6 +114,16 @@ fun TheaterBackdrop(
         modifier = modifier
             .fillMaxSize()
             .background(KtvColors.BgDeep)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0x16D4AF37),
+                        Color(0x0A1F1F25),
+                        Color.Transparent
+                    ),
+                    radius = 1400f
+                )
+            )
     ) {
         content()
     }
@@ -184,7 +197,7 @@ fun KtvFocusableSurface(
         },
         label = "tv_focus_border"
     )
-    val borderWidth: Dp = if (isFocused) 1.5.dp else if (selected) 1.dp else 0.5.dp
+    val borderWidth: Dp = if (isFocused) 2.dp else if (selected) 1.dp else 0.5.dp
 
     Surface(
         modifier = modifier

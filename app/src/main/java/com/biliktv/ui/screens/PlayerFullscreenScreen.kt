@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -292,12 +293,12 @@ fun PlayerFullscreenScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(KtvColors.NeonPink)
+                            .background(KtvColors.Gold)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "正在演唱",
-                            color = Color.White,
+                            color = KtvColors.BgDeep,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -306,7 +307,7 @@ fun PlayerFullscreenScreen(
                     Text(
                         text = uiState.bannerNotification
                             ?: "《${uiState.currentEntry?.effectiveTitle.orEmpty()}》",
-                        color = KtvColors.Gold,
+                        color = KtvColors.TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -319,14 +320,14 @@ fun PlayerFullscreenScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(KtvColors.Surface)
+                        .background(KtvColors.SurfaceGlass)
                         .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "下一首：",
-                        color = KtvColors.NeonCyan,
+                        color = KtvColors.GoldSoft,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -405,7 +406,7 @@ fun PlayerFullscreenScreen(
                         onClick = onNextSong,
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                     ) {
-                        Text("切下一首", color = KtvColors.NeonCyan, fontWeight = FontWeight.Bold)
+                        Text("切下一首", color = KtvColors.GoldSoft, fontWeight = FontWeight.Bold)
                     }
                     KtvFocusableSurface(
                         onClick = onBackToHall,
@@ -435,7 +436,8 @@ fun PlayerFullscreenScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     KtvFocusableSurface(
                         onClick = onBackToHall,
-                        containerColor = KtvColors.NeonPink.copy(alpha = 0.28f),
+                        containerColor = KtvColors.GoldMuted,
+                        unfocusedBorderColor = KtvColors.BorderHighlight,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
                     ) {
                         Text("返回点歌台", color = KtvColors.Gold, fontWeight = FontWeight.Bold)
@@ -445,9 +447,9 @@ fun PlayerFullscreenScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Shuffle, null, tint = KtvColors.NeonCyan, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Shuffle, null, tint = KtvColors.GoldSoft, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("随机续唱一首", color = KtvColors.NeonCyan, fontWeight = FontWeight.Bold)
+                            Text("随机续唱一首", color = KtvColors.TextPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                     KtvFocusableSurface(
@@ -488,7 +490,8 @@ fun PlayerFullscreenScreen(
                         text = SongTitleParser.formatDuration((positionMs / 1000L).toInt()),
                         color = KtvColors.Gold,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                     Spacer(Modifier.width(12.dp))
                     Slider(
@@ -499,8 +502,8 @@ fun PlayerFullscreenScreen(
                         },
                         colors = SliderDefaults.colors(
                             thumbColor = KtvColors.Gold,
-                            activeTrackColor = KtvColors.NeonPink,
-                            inactiveTrackColor = Color(0x44FFFFFF)
+                            activeTrackColor = KtvColors.Gold,
+                            inactiveTrackColor = Color(0x33FFFFFF)
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -508,7 +511,8 @@ fun PlayerFullscreenScreen(
                     Text(
                         text = SongTitleParser.formatDuration((durationMs / 1000L).toInt()),
                         color = KtvColors.TextSecondary,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
@@ -590,8 +594,8 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .width(420.dp)
                     .fillMaxHeight()
-                    .background(Color(0xF01C0E2A))
-                    .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.55f))
+                    .background(Color(0xEB141417))
+                    .border(1.dp, KtvColors.Hairline)
                     .padding(20.dp)
             ) {
                 Row(
@@ -626,7 +630,12 @@ fun PlayerFullscreenScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isCurrent) Color(0xFF2B1C48) else KtvColors.Surface)
+                                .background(if (isCurrent) KtvColors.SurfaceElevated else KtvColors.Surface)
+                                .border(
+                                    width = if (isCurrent) 1.dp else 0.5.dp,
+                                    color = if (isCurrent) KtvColors.Gold else KtvColors.Hairline,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -664,7 +673,7 @@ fun PlayerFullscreenScreen(
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(8.dp)
                                 ) {
-                                    Icon(Icons.Rounded.ArrowUpward, null, tint = KtvColors.NeonCyan, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.ArrowUpward, null, tint = KtvColors.GoldSoft, modifier = Modifier.size(16.dp))
                                 }
                             }
                             Spacer(Modifier.width(4.dp))
@@ -719,7 +728,7 @@ fun PlayerFullscreenScreen(
                             ) {
                                 Text(
                                     text = q.label,
-                                    color = if (selected) KtvColors.NeonCyan else KtvColors.TextPrimary,
+                                    color = if (selected) KtvColors.GoldSoft else KtvColors.TextPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -755,7 +764,8 @@ private fun PlayerHudButton(
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        containerColor = if (highlight) KtvColors.NeonPink.copy(alpha = 0.28f) else Color(0xCC1B223C),
+        containerColor = if (highlight) KtvColors.GoldMuted else Color(0xCC18181B),
+        unfocusedBorderColor = if (highlight) KtvColors.BorderHighlight else KtvColors.Hairline,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
         modifier = modifier
     ) { isFocused ->
