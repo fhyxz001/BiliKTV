@@ -281,7 +281,7 @@ fun PlayerFullscreenScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xDD180B24), Color.Transparent)
+                            listOf(Color(0xCC0E0E10), Color.Transparent)
                         )
                     )
                     .padding(horizontal = 32.dp, vertical = 18.dp),
@@ -319,8 +319,8 @@ fun PlayerFullscreenScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0x8814182D))
-                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
+                        .background(KtvColors.Surface)
+                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -347,7 +347,7 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xBB090C18))
+                    .background(Color(0xCC0E0E10))
                     .padding(horizontal = 28.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -366,7 +366,7 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xCC090C18))
+                    .background(Color(0xCC0E0E10))
                     .border(1.dp, KtvColors.Gold, RoundedCornerShape(50))
                     .padding(horizontal = 24.dp, vertical = 10.dp)
             ) {
@@ -385,7 +385,7 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xEB13172E))
+                    .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Danger, RoundedCornerShape(20.dp))
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -423,7 +423,7 @@ fun PlayerFullscreenScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xEB141230))
+                    .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(20.dp))
                     .padding(30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -472,7 +472,7 @@ fun PlayerFullscreenScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xE6180B24))
+                            listOf(Color.Transparent, Color(0xE60E0E10))
                         )
                     )
                     .padding(horizontal = 32.dp, vertical = 18.dp)

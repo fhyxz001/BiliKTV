@@ -277,7 +277,7 @@ private fun FolderActionRow(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(KtvColors.Surface)
-                    .border(1.dp, KtvColors.BiliPink.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
                     .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -409,9 +409,7 @@ private fun FolderCard(
                     .width(coverWidth)
                     .height(coverHeight)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFF4B1E4E), Color(0xFF281845)))
-                    ),
+                    .background(KtvColors.SurfaceElevated),
                 contentAlignment = Alignment.Center
             ) {
                 if (folder.cover.isNotBlank()) {
@@ -435,7 +433,7 @@ private fun FolderCard(
                         .align(Alignment.BottomEnd)
                         .padding(6.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xCC1E0D2A))
+                        .background(KtvColors.OverlayDark)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -462,14 +460,13 @@ private fun FolderCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if (folder.isCollected) KtvColors.BiliBlue.copy(alpha = 0.22f)
-                            else KtvColors.BiliPink.copy(alpha = 0.24f)
+                            KtvColors.SurfaceElevated
                         )
                         .padding(horizontal = 9.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = tag,
-                        color = if (folder.isCollected) KtvColors.BiliBlue else KtvColors.BiliPinkLight,
+                        color = if (folder.isCollected) KtvColors.TextSecondary else KtvColors.Gold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )

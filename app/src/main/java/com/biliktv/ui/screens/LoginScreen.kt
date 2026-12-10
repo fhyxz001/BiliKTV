@@ -112,6 +112,12 @@ fun LoginScreen(
 
                     Spacer(Modifier.height(16.dp))
                     UpdateEntryButton(compact = true, onOpenUpdate = onOpenUpdate)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "power by cx",
+                        color = KtvColors.TextMuted,
+                        fontSize = 11.sp
+                    )
                 }
             }
         } else {
@@ -171,6 +177,12 @@ fun LoginScreen(
                         )
                         Spacer(Modifier.height(14.dp))
                         UpdateEntryButton(compact = false, onOpenUpdate = onOpenUpdate)
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "power by cx",
+                            color = KtvColors.TextMuted,
+                            fontSize = 11.sp
+                        )
                     }
                 }
 
@@ -281,30 +293,6 @@ private fun LoginCard(
 
             KtvFocusableSurface(
                 onClick = {
-                    if (uiState.isQrExpired) {
-                        onRefreshQr()
-                    } else {
-                        Toast.makeText(context, "正在检测登录状态...", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                shape = RoundedCornerShape(8.dp),
-                containerColor = KtvColors.SurfaceElevated,
-                contentPadding = PaddingValues(vertical = 10.dp),
-                modifier = Modifier.weight(1f)
-            ) { isFocused ->
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "检查登录",
-                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            KtvFocusableSurface(
-                onClick = {
                     val authUrl = uiState.qrLoginUrl
                     if (authUrl.isNullOrBlank() || uiState.isQrExpired) {
                         onRefreshQr()
@@ -332,7 +320,7 @@ private fun LoginCard(
             ) { isFocused ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "APP授权",
+                        text = "APP授权登录",
                         color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,

@@ -21,6 +21,8 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,11 +61,11 @@ fun UpdateDialog(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .width(580.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(KtvColors.BgStage)
-                .border(1.5.dp, KtvColors.Gold.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
-                .padding(24.dp)
+                .width(520.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(KtvColors.Surface)
+                .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
+                .padding(22.dp)
         ) {
             // Header
             Row(
@@ -71,47 +73,28 @@ fun UpdateDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = KtvColors.Gold,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "软件在线更新",
-                        color = KtvColors.Gold,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Text(
+                    text = "检查更新",
+                    color = KtvColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(KtvColors.Surface)
-                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "当前版本 v${state.currentVersion}",
-                        color = KtvColors.NeonCyan,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                Text(
+                    text = "v${state.currentVersion}",
+                    color = KtvColors.TextMuted,
+                    fontSize = 12.sp
+                )
             }
 
             Spacer(Modifier.height(16.dp))
 
-            // LAN Proxy Acceleration Config Box
+            // LAN Proxy Acceleration
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KtvColors.Surface)
-                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(KtvColors.BgStage)
                     .padding(14.dp)
             ) {
                 Row(
@@ -135,23 +118,15 @@ fun UpdateDialog(
                         )
                     }
 
-                    KtvFocusableSurface(
-                        onClick = { onToggleProxy(!state.proxyEnabled) },
-                        shape = RoundedCornerShape(8.dp),
-                        containerColor = if (state.proxyEnabled) {
-                            KtvColors.Success.copy(alpha = 0.22f)
-                        } else {
-                            KtvColors.SurfaceElevated
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = if (state.proxyEnabled) "已开启" else "已关闭",
-                            color = if (state.proxyEnabled) KtvColors.Success else KtvColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                    Checkbox(
+                        checked = state.proxyEnabled,
+                        onCheckedChange = { onToggleProxy(it) },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = KtvColors.Gold,
+                            uncheckedColor = KtvColors.TextMuted,
+                            checkmarkColor = KtvColors.BgDeep
                         )
-                    }
+                    )
                 }
 
                 Spacer(Modifier.height(10.dp))

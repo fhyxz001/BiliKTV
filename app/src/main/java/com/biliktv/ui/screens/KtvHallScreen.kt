@@ -190,11 +190,18 @@ fun KtvHallScreen(
         }
     }
 
-    AnimeStageBackdrop(
-        backgroundResId = R.drawable.bg_anime_ktv_stage,
-        scrimLeftAlpha = 0.80f,
-        scrimRightAlpha = 0.50f
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.bg_anime_ktv_stage),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xB80E0E10))
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
