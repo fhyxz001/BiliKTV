@@ -45,7 +45,8 @@ data class FavFolder(
     val mediaCount: Int,
     val cover: String = "",
     val isCollected: Boolean = false,
-    val sourceType: FolderSourceType = FolderSourceType.FAVORITE
+    val sourceType: FolderSourceType = FolderSourceType.FAVORITE,
+    val previewCovers: List<String> = emptyList()
 )
 
 data class VideoPart(

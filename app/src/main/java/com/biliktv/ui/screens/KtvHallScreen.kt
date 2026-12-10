@@ -200,7 +200,7 @@ fun KtvHallScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xB80E0E10))
+                .background(Color(0x550E0E10))
         )
         Column(
             modifier = Modifier
@@ -245,7 +245,7 @@ fun KtvHallScreen(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(KtvColors.BgStage)
+                        .background(Color(0x99141417))
                         .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
                         .padding(16.dp)
                 ) {
@@ -828,7 +828,7 @@ private fun HallLeftRail(
             .width(if (compact) 58.dp else 192.dp)
             .fillMaxHeight()
             .clip(RoundedCornerShape(14.dp))
-            .background(KtvColors.Surface)
+            .background(Color(0xA618181B))
             .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
             .padding(if (compact) 6.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),

@@ -380,7 +380,26 @@ class BiliApiClient(
                 pn++
             }
 
-            result
+            result.map { folder ->
+                if (folder.mediaCount > 0 && folder.sourceType == FolderSourceType.FAVORITE) {
+                    val covers = runCatching {
+                        val previewUrl =
+                            "https://api.bilibili.com/x/v3/fav/resource/list?media_id=${folder.id}&pn=1&ps=4&keyword=&order=mtime&type=0&tid=0&platform=web"
+                        okHttpClient.newCall(buildRequest(previewUrl)).execute().use { resp ->
+                            val body = resp.body?.string() ?: return@use emptyList()
+                            val root = gson.fromJson(body, JsonObject::class.java)
+                            if (root.int("code", -1) != 0) return@use emptyList()
+                            val medias = root.getAsJsonObject("data")?.getAsJsonArray("medias")
+                            medias?.mapNotNull { el ->
+                                normalizeUrl(el.asJsonObject.str("cover")).takeIf { it.isNotBlank() }
+                            }?.take(4).orEmpty()
+                        }
+                    }.getOrDefault(emptyList())
+                    if (covers.isNotEmpty()) folder.copy(previewCovers = covers) else folder
+                } else {
+                    folder
+                }
+            }
         }
     }
 

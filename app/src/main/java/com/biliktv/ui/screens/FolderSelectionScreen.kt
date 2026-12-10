@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -142,20 +143,13 @@ fun FolderSelectionScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     BiliTvMascotIcon(size = mascotSize)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "选择你的 KTV 曲库收藏夹",
-                            fontSize = titleSize,
-                            fontWeight = FontWeight.Bold,
-                            color = KtvColors.BiliPinkLight
-                        )
-                        Text(
-                            text = "挑选后立刻进入点歌台 ♪",
-                            fontSize = 12.sp,
-                            color = KtvColors.TextSecondary
-                        )
-                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "BiliKTV",
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = KtvColors.TextPrimary
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 FolderActionRow(
@@ -175,20 +169,13 @@ fun FolderSelectionScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BiliTvMascotIcon(size = mascotSize)
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = "选择你的 KTV 曲库收藏夹",
-                                fontSize = titleSize,
-                                fontWeight = FontWeight.Bold,
-                                color = KtvColors.BiliPinkLight
-                            )
-                            Text(
-                                text = "挑选好收藏夹后，立刻进入粉色二次元舞台点歌台 ♪",
-                                fontSize = 14.sp,
-                                color = KtvColors.TextSecondary
-                            )
-                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = "BiliKTV",
+                            fontSize = titleSize,
+                            fontWeight = FontWeight.Bold,
+                            color = KtvColors.TextPrimary
+                        )
                     }
 
                     FolderActionRow(
@@ -243,7 +230,9 @@ fun FolderSelectionScreen(
                             contentPadding = PaddingValues(bottom = 16.dp)
                         ) {
                             items(
-                                items = uiState.folders,
+                                items = uiState.folders.sortedByDescending {
+                                    it.title.equals("KTV", ignoreCase = true)
+                                },
                                 key = { "${it.sourceType.code}_${it.id}" }
                             ) { folder ->
                                 FolderCard(
@@ -412,7 +401,50 @@ private fun FolderCard(
                     .background(KtvColors.SurfaceElevated),
                 contentAlignment = Alignment.Center
             ) {
-                if (folder.cover.isNotBlank()) {
+                val covers = folder.previewCovers
+                if (covers.size >= 2) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            AsyncImage(
+                                model = covers[0],
+                                contentDescription = folder.title,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                contentScale = ContentScale.Crop
+                            )
+                            AsyncImage(
+                                model = covers[1],
+                                contentDescription = folder.title,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        if (covers.size >= 3) {
+                            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                AsyncImage(
+                                    model = covers[2],
+                                    contentDescription = folder.title,
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    contentScale = ContentScale.Crop
+                                )
+                                if (covers.size >= 4) {
+                                    AsyncImage(
+                                        model = covers[3],
+                                        contentDescription = folder.title,
+                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .background(KtvColors.SurfaceElevated)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else if (folder.cover.isNotBlank()) {
                     AsyncImage(
                         model = folder.cover,
                         contentDescription = folder.title,
@@ -449,31 +481,8 @@ private fun FolderCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.Center
             ) {
-                val tag = when {
-                    folder.sourceType == FolderSourceType.SEASON -> "订阅合集"
-                    folder.isCollected -> "订阅收藏夹"
-                    else -> "我的收藏夹"
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            KtvColors.SurfaceElevated
-                        )
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = tag,
-                        color = if (folder.isCollected) KtvColors.TextSecondary else KtvColors.Gold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-
                 Text(
                     text = folder.title,
                     color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
@@ -481,14 +490,6 @@ private fun FolderCard(
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = if (isFocused) "按确定进入二次元点歌台 →" else "共 ${folder.mediaCount} 个视频",
-                    color = if (isFocused) KtvColors.BiliBlue else KtvColors.TextMuted,
-                    fontSize = 12.sp
                 )
             }
         }
@@ -531,6 +532,19 @@ private fun ImportPlaylistDialog(
         }
     }
 
+    val cameraScanner = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap == null) return@rememberLauncherForActivityResult
+        val decoded = PlaylistShareCodec.decodeFromBitmap(bitmap)
+        if (decoded != null && PlaylistShareCodec.decode(decoded) != null) {
+            linkInput = decoded
+            statusText = "已识别二维码，点击下方导入"
+        } else {
+            statusText = "未识别到有效的 BiliKTV 歌单二维码"
+        }
+    }
+
     val parsed = remember(linkInput) { PlaylistShareCodec.decode(linkInput) }
 
     AlertDialog(
@@ -557,18 +571,40 @@ private fun ImportPlaylistDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
-                KtvFocusableSurface(
-                    onClick = { if (!isImporting) imagePicker.launch("image/*") },
-                    shape = RoundedCornerShape(8.dp),
-                    containerColor = KtvColors.SurfaceElevated,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "从相册选择歌单二维码图片",
-                        color = KtvColors.Gold,
-                        fontSize = 13.sp
-                    )
+                    KtvFocusableSurface(
+                        onClick = { if (!isImporting) cameraScanner.launch(null) },
+                        shape = RoundedCornerShape(8.dp),
+                        containerColor = KtvColors.SurfaceElevated,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "拍照扫码",
+                                color = KtvColors.Gold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    KtvFocusableSurface(
+                        onClick = { if (!isImporting) imagePicker.launch("image/*") },
+                        shape = RoundedCornerShape(8.dp),
+                        containerColor = KtvColors.SurfaceElevated,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "相册选图",
+                                color = KtvColors.Gold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
                 }
                 if (parsed != null) {
                     Spacer(Modifier.height(8.dp))
