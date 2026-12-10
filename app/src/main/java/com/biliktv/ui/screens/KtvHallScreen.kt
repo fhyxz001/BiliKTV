@@ -336,12 +336,8 @@ fun KtvHallScreen(
 
                         else -> {
                             SongGridView(
-                                headerTitle = "全部金曲 · 共 ${filteredSongs.size} 首",
-                                headerHint = if (clickPlaysImmediately) {
-                                    "当前模式：点击立即开唱（长按确定键可加入歌单/插播）"
-                                } else {
-                                    "当前模式：点击点歌加入已点（长按确定键可立即开唱/插播）"
-                                },
+                                headerTitle = "",
+                                headerHint = "",
                                 songs = filteredSongs,
                                 columns = allSongsColumns,
                                 queuedBvidCounts = queuedBvidCounts,
@@ -999,24 +995,26 @@ private fun SongGridView(
     onSongLongClick: (KtvSongItem) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = headerTitle,
-                color = KtvColors.Gold,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = headerHint,
-                color = KtvColors.TextMuted,
-                fontSize = 12.sp
-            )
+        if (headerTitle.isNotBlank() || headerHint.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = headerTitle,
+                    color = KtvColors.Gold,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = headerHint,
+                    color = KtvColors.TextMuted,
+                    fontSize = 12.sp
+                )
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
 
         if (songs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1214,131 +1212,100 @@ private fun KtvSongCard(
         border = BorderStroke(if (isFocused) 1.5.dp else 0.5.dp, borderColor),
         shadowElevation = 0.dp
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            // 16:9 Cover with KTV number & duration
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(KtvColors.BgDeep)
+        ) {
+            AsyncImage(
+                model = song.coverUrl,
+                contentDescription = song.displayTitle,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+
+            // Top-left KTV index badge
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(KtvColors.BgDeep)
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(KtvColors.OverlayDark)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
-                AsyncImage(
-                    model = song.coverUrl,
-                    contentDescription = song.displayTitle,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                Text(
+                    text = "%03d".format(song.indexNumber),
+                    color = KtvColors.Gold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
+            }
 
-                // Top-left KTV index badge
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(KtvColors.OverlayDark)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "%03d".format(song.indexNumber),
-                        color = KtvColors.Gold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                // Top-right queued or multi-P badge
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (song.pageCount > 1) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(KtvColors.NeonPink.copy(alpha = 0.9f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "${song.pageCount}P",
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    if (queuedCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(KtvColors.NeonCyan)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = if (queuedCount > 1) "已点×$queuedCount" else "已点",
-                                color = Color.Black,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
+            // Top-right queued or multi-P badge
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (song.pageCount > 1) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(KtvColors.NeonPink.copy(alpha = 0.9f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "${song.pageCount}P",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
-
-                // Bottom-right duration
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Color(0xCC000000))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = SongTitleParser.formatDuration(song.durationSec),
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                if (queuedCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(KtvColors.NeonCyan)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (queuedCount > 1) "已点×$queuedCount" else "已点",
+                            color = Color.Black,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = song.displayTitle,
-                color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(Modifier.height(3.dp))
-
+            // Bottom embedded title with semi-transparent dark backdrop
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color(0x990E0E10))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = song.artist,
-                    color = KtvColors.TextSecondary,
-                    fontSize = 12.sp,
+                    text = song.displayTitle,
+                    color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (isFocused) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (song.pageCount > 1) "选分P" else "点歌",
-                        color = KtvColors.NeonCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = SongTitleParser.formatDuration(song.durationSec),
+                    color = KtvColors.TextSecondary,
+                    fontSize = 11.sp
+                )
             }
         }
     }
