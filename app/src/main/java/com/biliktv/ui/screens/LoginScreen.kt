@@ -95,17 +95,10 @@ fun LoginScreen(
                 CompactBrandRow()
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = if (isPhoneLogin) "哔哩哔哩 App 授权登录" else "扫码登录 B站账号",
+                    text = "登录 B站账号",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = KtvColors.TextPrimary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (isPhoneLogin) "跳转哔哩哔哩 App 确认授权即可登录" else "把你的收藏夹变成专属 KTV",
-                    fontSize = 12.sp,
-                    color = KtvColors.BiliBlue,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
@@ -127,9 +120,6 @@ fun LoginScreen(
                     onSubmitSmsLogin = onSubmitSmsLogin,
                     onOpenUpdate = onOpenUpdate
                 )
-
-                Spacer(Modifier.height(16.dp))
-                CompactGuideList(isPhoneLogin = isPhoneLogin)
             }
         } else {
             // 手机横屏 / 平板 / TV：左右双栏
@@ -201,38 +191,12 @@ fun LoginScreen(
                     Spacer(Modifier.height(sectionGap))
 
                     Text(
-                        text = if (isPhoneLogin) {
-                            "手机号验证码登录\n遥控器方向键也能输入手机号"
-                        } else {
-                            "扫码登录 B站账号\n把你的二次元收藏夹变成专属 KTV"
-                        },
+                        text = if (isPhoneLogin) "哔哩哔哩 App 授权登录" else "扫码登录 B站账号",
                         fontSize = titleSize,
                         lineHeight = titleLineHeight,
                         fontWeight = FontWeight.Bold,
                         color = KtvColors.TextPrimary
                     )
-
-                    Spacer(Modifier.height(if (isMedium) 16.dp else 28.dp))
-
-                    if (isPhoneLogin) {
-                        StepGuideItem("1", "方向键移动到手机号框，按数字键输入 11 位号码", stepTextSize, stepBadgeSize)
-                        Spacer(Modifier.height(stepGap))
-                        StepGuideItem("2", "点击【获取验证码】，输入手机收到的 6 位短信验证码", stepTextSize, stepBadgeSize)
-                        Spacer(Modifier.height(stepGap))
-                        StepGuideItem("3", "验证通过后自动登录，挑选收藏夹开唱", stepTextSize, stepBadgeSize)
-                        Spacer(Modifier.height(if (isMedium) 12.dp else 20.dp))
-                        Text(
-                            text = "提示：若 B站要求人机验证无法下发短信，请切换回【扫码登录】",
-                            fontSize = 12.sp,
-                            color = KtvColors.TextMuted
-                        )
-                    } else {
-                        StepGuideItem("1", "打开手机上的【哔哩哔哩】App", stepTextSize, stepBadgeSize)
-                        Spacer(Modifier.height(stepGap))
-                        StepGuideItem("2", "点击首页左上角或「我的」右上角扫一扫", stepTextSize, stepBadgeSize)
-                        Spacer(Modifier.height(stepGap))
-                        StepGuideItem("3", "扫描右侧二维码并确认，即可挑选收藏夹开唱", stepTextSize, stepBadgeSize)
-                    }
                 }
 
                 Spacer(Modifier.width(if (isMedium) 20.dp else 48.dp))
@@ -658,20 +622,6 @@ private fun BiliAppAuthPanel(
             .padding(vertical = if (compact) 8.dp else 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "授权确认",
-            color = KtvColors.TextPrimary,
-            fontSize = if (compact) 16.sp else 18.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "点击下方按钮将调起本机哔哩哔哩 App，确认授权后自动登录。",
-            color = KtvColors.TextSecondary,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(16.dp))
 
         KtvFocusableSurface(
             onClick = {
