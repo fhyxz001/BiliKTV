@@ -1,5 +1,8 @@
 package com.biliktv.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -72,7 +76,7 @@ fun LoginScreen(
     onOpenUpdate: () -> Unit
 ) {
     val breakpoint = rememberWindowBreakpoint()
-    val isPhoneLogin = uiState.loginMethod == LoginMethod.PHONE
+    val isPhoneLogin = uiState.loginMethod == LoginMethod.APP_AUTH
 
     AnimeStageBackdrop(
         backgroundResId = R.drawable.bg_anime_idol_lounge,
@@ -91,7 +95,7 @@ fun LoginScreen(
                 CompactBrandRow()
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = if (isPhoneLogin) "手机号验证码登录" else "扫码登录 B站账号",
+                    text = if (isPhoneLogin) "哔哩哔哩 App 授权登录" else "扫码登录 B站账号",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = KtvColors.TextPrimary,
@@ -99,7 +103,7 @@ fun LoginScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (isPhoneLogin) "用屏幕数字键盘输入手机号与验证码" else "把你的二次元收藏夹变成专属 KTV",
+                    text = if (isPhoneLogin) "跳转哔哩哔哩 App 确认授权即可登录" else "把你的收藏夹变成专属 KTV",
                     fontSize = 12.sp,
                     color = KtvColors.BiliBlue,
                     textAlign = TextAlign.Center
@@ -277,7 +281,7 @@ private fun LoginMethodCard(
     onSubmitSmsLogin: () -> Unit,
     onOpenUpdate: () -> Unit
 ) {
-    val isPhoneLogin = uiState.loginMethod == LoginMethod.PHONE
+    val isPhoneLogin = uiState.loginMethod == LoginMethod.APP_AUTH
     val cardPadding = if (compact) 16.dp else 24.dp
     val cardCorner = if (compact) 22.dp else 28.dp
 
@@ -307,32 +311,20 @@ private fun LoginMethodCard(
                 modifier = Modifier.weight(1f)
             ) { onSelectLoginMethod(LoginMethod.QR) }
             LoginMethodTab(
-                method = LoginMethod.PHONE,
+                method = LoginMethod.APP_AUTH,
                 selected = isPhoneLogin,
                 compact = compact,
                 modifier = Modifier.weight(1f)
-            ) { onSelectLoginMethod(LoginMethod.PHONE) }
+            ) { onSelectLoginMethod(LoginMethod.APP_AUTH) }
         }
 
         Spacer(Modifier.height(if (compact) 12.dp else 16.dp))
 
         if (isPhoneLogin) {
-            SmsLoginPanel(
-                phone = uiState.smsPhone,
-                code = uiState.smsCode,
-                activeField = uiState.smsActiveField,
-                countdownSec = uiState.smsCountdownSec,
-                isSending = uiState.isSendingSms,
-                isLoggingIn = uiState.isSmsLoggingIn,
-                statusText = uiState.smsStatusText,
-                errorText = uiState.smsError,
+            BiliAppAuthPanel(
+                uiState = uiState,
                 compact = compact,
-                onAppendDigit = onAppendSmsDigit,
-                onBackspace = onBackspaceSmsDigit,
-                onClearField = onClearSmsField,
-                onSelectField = onSelectSmsField,
-                onSendCode = onSendSmsCode,
-                onSubmit = onSubmitSmsLogin
+                onRefreshQr = onRefreshQr
             )
         } else {
             QrCodePanel(
@@ -648,5 +640,114 @@ private fun StepGuideItem(
             color = KtvColors.TextSecondary,
             fontSize = textSizeSp.sp
         )
+    }
+}
+
+@Composable
+private fun BiliAppAuthPanel(
+    uiState: KtvUiState,
+    compact: Boolean,
+    onRefreshQr: () -> Unit
+) {
+    val context = LocalContext.current
+    val authUrl = uiState.qrLoginUrl
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = if (compact) 8.dp else 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "授权确认",
+            color = KtvColors.TextPrimary,
+            fontSize = if (compact) 16.sp else 18.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "点击下方按钮将调起本机哔哩哔哩 App，确认授权后自动登录。",
+            color = KtvColors.TextSecondary,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(16.dp))
+
+        KtvFocusableSurface(
+            onClick = {
+                if (authUrl.isNullOrBlank() || uiState.isQrExpired) {
+                    onRefreshQr()
+                } else {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            context,
+                            "未检测到哔哩哔哩 App 或无法打开授权链接，请使用扫码登录",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
+            shape = RoundedCornerShape(10.dp),
+            containerColor = KtvColors.GoldMuted,
+            focusedContainerColor = KtvColors.Gold.copy(alpha = 0.28f),
+            unfocusedBorderColor = KtvColors.Gold,
+            focusBorderColor = KtvColors.GoldSoft,
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (uiState.isQrExpired) "授权链接已过期，点击刷新"
+                    else if (authUrl.isNullOrBlank()) "正在生成授权链接..."
+                    else "打开哔哩哔哩 App 授权登录",
+                    color = KtvColors.Gold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            text = uiState.qrError ?: uiState.qrStatusText,
+            color = if (uiState.qrError != null) KtvColors.Danger else KtvColors.TextMuted,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+
+        if (!uiState.isQrExpired && !authUrl.isNullOrBlank()) {
+            Spacer(Modifier.height(10.dp))
+            KtvFocusableSurface(
+                onClick = onRefreshQr,
+                shape = RoundedCornerShape(8.dp),
+                containerColor = KtvColors.SurfaceElevated,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "刷新授权链接",
+                        tint = KtvColors.TextSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "刷新授权链接",
+                        color = KtvColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
     }
 }

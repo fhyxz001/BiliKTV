@@ -40,10 +40,10 @@ enum class AppScreen {
     PLAYER_FULLSCREEN
 }
 
-/** 登录方式：扫码登录 / 手机号验证码登录 */
+/** 登录方式：扫码登录 / B站 App 授权登录 */
 enum class LoginMethod(val label: String) {
     QR("扫码登录"),
-    PHONE("手机号登录")
+    APP_AUTH("App授权")
 }
 
 /** 手机号登录面板当前活跃的输入框 */
@@ -84,6 +84,7 @@ data class KtvUiState(
 
     // QR Login
     val qrBitmap: Bitmap? = null,
+    val qrLoginUrl: String? = null,
     val qrStatusText: String = "正在生成登录二维码...",
     val isQrExpired: Boolean = false,
     val qrError: String? = null,
@@ -286,6 +287,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     qrBitmap = bitmap,
+                    qrLoginUrl = session.url,
                     qrStatusText = "请打开手机【哔哩哔哩】App 扫码登录",
                     isQrExpired = false,
                     qrError = null
@@ -566,7 +568,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun maybeAutoSubmitSmsLogin() {
         val state = _uiState.value
-        if (state.loginMethod != LoginMethod.PHONE) return
+        if (state.loginMethod != LoginMethod.APP_AUTH) return
         if (state.smsActiveField == SmsInputField.CODE &&
             SmsLoginValidator.isValidCode(state.smsCode) &&
             !state.isSmsLoggingIn
