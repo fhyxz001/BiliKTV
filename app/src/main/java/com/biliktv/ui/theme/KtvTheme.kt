@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,17 +24,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.biliktv.R
 
 /**
  * Dark Theater Mode (暗调剧场模式)
@@ -130,47 +129,21 @@ fun AnimeStageBackdrop(
 }
 
 /**
- * Minimal 1.5px geometric acoustic vinyl/display mark.
+ * App logo mark rendered from the launcher artwork with rounded corners.
  */
 @Composable
 fun BiliTvMascotIcon(
     modifier: Modifier = Modifier,
     size: Dp = 36.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = 1.5.dp.toPx()
-
-        drawRoundRect(
-            color = KtvColors.TextPrimary,
-            topLeft = Offset(w * 0.10f, h * 0.16f),
-            size = Size(w * 0.80f, h * 0.68f),
-            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
-            style = Stroke(width = stroke)
-        )
-
-        drawCircle(
-            color = KtvColors.Gold,
-            radius = w * 0.16f,
-            center = Offset(w * 0.50f, h * 0.50f),
-            style = Stroke(width = stroke)
-        )
-
-        drawCircle(
-            color = KtvColors.Gold,
-            radius = w * 0.04f,
-            center = Offset(w * 0.50f, h * 0.50f)
-        )
-
-        drawLine(
-            color = KtvColors.TextSecondary,
-            start = Offset(w * 0.36f, h * 0.88f),
-            end = Offset(w * 0.64f, h * 0.88f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
-        )
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_launcher),
+        contentDescription = "BiliKTV Logo",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(percent = 22))
+    )
 }
 
 @Composable

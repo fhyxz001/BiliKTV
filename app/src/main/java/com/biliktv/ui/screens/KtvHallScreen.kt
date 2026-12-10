@@ -227,7 +227,8 @@ fun KtvHallScreen(
                     onSelectSection = onSelectSection,
                     onRandomSong = onRandomSong,
                     onPlayAllFiltered = { onPlayAllFiltered(filteredSongs) },
-                    onReloadFolder = onReloadFolder
+                    onReloadFolder = onReloadFolder,
+                    onSharePlaylist = { showShareDialog = true }
                 )
 
                 Spacer(Modifier.width(if (isCompact) 10.dp else 18.dp))
@@ -236,9 +237,9 @@ fun KtvHallScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0x9E1E0F2D))
-                        .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(KtvColors.BgStage)
+                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
                         .padding(16.dp)
                 ) {
                     when {
@@ -586,7 +587,7 @@ private fun HallTopBar(
                 KtvFocusableSurface(
                     onClick = onOpenQueue,
                     shape = RoundedCornerShape(10.dp),
-                    containerColor = Color(0xFF28204A),
+                    containerColor = KtvColors.SurfaceElevated,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -732,7 +733,7 @@ private fun HallTopBar(
             KtvFocusableSurface(
                 onClick = onOpenQueue,
                 shape = RoundedCornerShape(10.dp),
-                containerColor = Color(0xFF28204A),
+                containerColor = KtvColors.SurfaceElevated,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -748,6 +749,32 @@ private fun HallTopBar(
                         color = KtvColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            KtvFocusableSurface(
+                onClick = onSharePlaylist,
+                shape = RoundedCornerShape(10.dp),
+                containerColor = KtvColors.GoldMuted,
+                unfocusedBorderColor = KtvColors.Gold,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+            ) { isFocused ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = "分享歌单",
+                        tint = if (isFocused) KtvColors.GoldSoft else KtvColors.Gold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = "分享歌单",
+                        color = if (isFocused) KtvColors.GoldSoft else KtvColors.Gold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -786,15 +813,16 @@ private fun HallLeftRail(
     onSelectSection: (HallSection) -> Unit,
     onRandomSong: () -> Unit,
     onPlayAllFiltered: () -> Unit,
-    onReloadFolder: () -> Unit
+    onReloadFolder: () -> Unit,
+    onSharePlaylist: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .width(if (compact) 58.dp else 192.dp)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xAD1E0F2D))
-            .border(1.5.dp, KtvColors.BiliPink.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(KtvColors.Surface)
+            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
             .padding(if (compact) 6.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
@@ -855,6 +883,13 @@ private fun HallLeftRail(
             compact = compact,
             selected = false,
             onClick = onReloadFolder
+        )
+        RailNavItem(
+            icon = Icons.Rounded.Share,
+            label = "分享歌单",
+            compact = compact,
+            selected = false,
+            onClick = onSharePlaylist
         )
     }
 }
