@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,56 +33,61 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/**
+ * Dark Theater Mode (暗调剧场模式)
+ * 90% deep charcoal / matte dark gray backgrounds, high-contrast neutral typography,
+ * and a single restrained warm accent (Vinyl Gold #D4AF37).
+ */
 object KtvColors {
-    // Classic Bilibili Pink + Sky Blue + ACG Sakura Palette
-    val BiliPink = Color(0xFFFB7299)
-    val BiliPinkLight = Color(0xFFFF9DB9)
-    val BiliPinkDeep = Color(0xFFD64572)
-    val BiliBlue = Color(0xFF00AEEC)
-    val SakuraTint = Color(0xFFFFD6E7)
+    val BgDeep = Color(0xFF0E0E10)
+    val BgStage = Color(0xFF141417)
+    val Surface = Color(0xFF18181B)
+    val SurfaceElevated = Color(0xFF222226)
+    val SurfaceFocused = Color(0xFF2A2A30)
+    val Hairline = Color(0xFF27272A)
 
-    val BgDeep = Color(0xFF160B21)
-    val BgStage = Color(0xFF231233)
-    val Surface = Color(0xCC2A173C)
-    val SurfaceElevated = Color(0xDF3B2054)
-    val SurfaceFocused = Color(0xF2562973)
+    // Single restrained warm accent: Vinyl Gold
+    val Gold = Color(0xFFD4AF37)
+    val GoldSoft = Color(0xFFE5C76B)
+    val GoldMuted = Color(0x33D4AF37)
 
-    // Keep semantic aliases used across screens, upgraded to Bilibili Pink ACG palette
-    val Gold = Color(0xFFFFDF8E)
-    val Amber = Color(0xFFFB7299)
-    val NeonPink = Color(0xFFFB7299)
-    val NeonCyan = Color(0xFF00AEEC)
+    // Semantic aliases mapped to the restrained Dark Theater palette
+    val BiliPink = Gold
+    val BiliPinkLight = GoldSoft
+    val BiliPinkDeep = Color(0xFFB5922A)
+    val BiliBlue = Color(0xFFA1A1AA)
+    val SakuraTint = Color(0xFF27272A)
+    val Amber = Gold
+    val NeonPink = Gold
+    val NeonCyan = Color(0xFFA1A1AA)
 
-    val TextPrimary = Color(0xFFFFF7FA)
-    val TextSecondary = Color(0xFFE6CADA)
-    val TextMuted = Color(0xFFB892AA)
+    val TextPrimary = Color(0xFFF4F4F5)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val TextMuted = Color(0xFF71717A)
     val Success = Color(0xFF4ADE80)
-    val Danger = Color(0xFFFF5C8A)
-    val OverlayDark = Color(0xCC14091E)
+    val Danger = Color(0xFFEF4444)
+    val OverlayDark = Color(0xE60E0E10)
 }
 
-val KtvStageBackgroundBrush = Brush.radialGradient(
+val KtvStageBackgroundBrush = Brush.verticalGradient(
     colors = listOf(
-        Color(0xFF45194D),
-        Color(0xFF231133),
-        Color(0xFF13081C)
-    ),
-    radius = 1700f
+        KtvColors.BgDeep,
+        KtvColors.BgStage,
+        KtvColors.BgDeep
+    )
 )
 
 private val KtvDarkScheme = darkColorScheme(
-    primary = KtvColors.BiliPink,
-    secondary = KtvColors.BiliBlue,
-    tertiary = KtvColors.Gold,
+    primary = KtvColors.Gold,
+    secondary = KtvColors.TextSecondary,
+    tertiary = KtvColors.GoldSoft,
     background = KtvColors.BgDeep,
     surface = KtvColors.Surface,
-    onPrimary = Color.White,
-    onSecondary = Color.White,
+    onPrimary = KtvColors.BgDeep,
+    onSecondary = KtvColors.TextPrimary,
     onBackground = KtvColors.TextPrimary,
     onSurface = KtvColors.TextPrimary
 )
@@ -97,9 +101,23 @@ fun BiliKtvTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Full-bleed anime girl backdrop with a soft plum-sakura glass scrim so
- * foreground TV cards, song titles, and QR codes remain ultra-legible.
+ * Matte dark theater backdrop without neon gradients or decorative imagery.
  */
+@Composable
+fun TheaterBackdrop(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(KtvColors.BgDeep)
+    ) {
+        content()
+    }
+}
+
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun AnimeStageBackdrop(
     @DrawableRes backgroundResId: Int,
@@ -108,134 +126,49 @@ fun AnimeStageBackdrop(
     scrimRightAlpha: Float = 0.48f,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(KtvStageBackgroundBrush)
-    ) {
-        Image(
-            painter = painterResource(id = backgroundResId),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        // Left-to-right + subtle sakura vignette so anime artwork shines on the side while UI stays crisp
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0xFF160B22).copy(alpha = scrimLeftAlpha),
-                            Color(0xFF231133).copy(alpha = (scrimLeftAlpha + scrimRightAlpha) / 2f),
-                            Color(0xFF2E123B).copy(alpha = scrimRightAlpha)
-                        )
-                    )
-                )
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x55FB7299),
-                            Color.Transparent,
-                            Color(0xB314081D)
-                        )
-                    )
-                )
-        )
-        content()
-    }
+    TheaterBackdrop(modifier = modifier, content = content)
 }
 
 /**
- * Cute Bilibili-inspired little TV mascot badge with twin slanted antennas and cheerful face.
+ * Minimal 1.5px geometric acoustic vinyl/display mark.
  */
 @Composable
 fun BiliTvMascotIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 40.dp
+    size: Dp = 36.dp
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
+        val stroke = 1.5.dp.toPx()
 
-        // Twin slanted antennas
-        drawLine(
-            color = Color.White,
-            start = Offset(w * 0.30f, h * 0.08f),
-            end = Offset(w * 0.43f, h * 0.25f),
-            strokeWidth = w * 0.075f,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = Color.White,
-            start = Offset(w * 0.70f, h * 0.08f),
-            end = Offset(w * 0.57f, h * 0.25f),
-            strokeWidth = w * 0.075f,
-            cap = StrokeCap.Round
-        )
-
-        // Outer pink rounded TV body
         drawRoundRect(
-            brush = Brush.linearGradient(
-                listOf(KtvColors.BiliPinkLight, KtvColors.BiliPink)
-            ),
-            topLeft = Offset(w * 0.06f, h * 0.23f),
-            size = Size(w * 0.88f, h * 0.68f),
-            cornerRadius = CornerRadius(w * 0.20f, w * 0.20f)
+            color = KtvColors.TextPrimary,
+            topLeft = Offset(w * 0.10f, h * 0.16f),
+            size = Size(w * 0.80f, h * 0.68f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
+            style = Stroke(width = stroke)
         )
 
-        // Inner dark screen
-        drawRoundRect(
-            color = Color(0xFF261238),
-            topLeft = Offset(w * 0.14f, h * 0.32f),
-            size = Size(w * 0.72f, h * 0.50f),
-            cornerRadius = CornerRadius(w * 0.13f, w * 0.13f)
+        drawCircle(
+            color = KtvColors.Gold,
+            radius = w * 0.16f,
+            center = Offset(w * 0.50f, h * 0.50f),
+            style = Stroke(width = stroke)
         )
 
-        // Cute "> <" anime eyes + smile
-        drawLine(
-            color = KtvColors.BiliPinkLight,
-            start = Offset(w * 0.28f, h * 0.51f),
-            end = Offset(w * 0.38f, h * 0.57f),
-            strokeWidth = w * 0.06f,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = KtvColors.BiliPinkLight,
-            start = Offset(w * 0.28f, h * 0.63f),
-            end = Offset(w * 0.38f, h * 0.57f),
-            strokeWidth = w * 0.06f,
-            cap = StrokeCap.Round
+        drawCircle(
+            color = KtvColors.Gold,
+            radius = w * 0.04f,
+            center = Offset(w * 0.50f, h * 0.50f)
         )
 
         drawLine(
-            color = KtvColors.BiliPinkLight,
-            start = Offset(w * 0.72f, h * 0.51f),
-            end = Offset(w * 0.62f, h * 0.57f),
-            strokeWidth = w * 0.06f,
+            color = KtvColors.TextSecondary,
+            start = Offset(w * 0.36f, h * 0.88f),
+            end = Offset(w * 0.64f, h * 0.88f),
+            strokeWidth = stroke,
             cap = StrokeCap.Round
-        )
-        drawLine(
-            color = KtvColors.BiliPinkLight,
-            start = Offset(w * 0.72f, h * 0.63f),
-            end = Offset(w * 0.62f, h * 0.57f),
-            strokeWidth = w * 0.06f,
-            cap = StrokeCap.Round
-        )
-
-        // Little cute smile arc
-        drawArc(
-            color = KtvColors.BiliBlue,
-            startAngle = 20f,
-            sweepAngle = 140f,
-            useCenter = false,
-            topLeft = Offset(w * 0.42f, h * 0.57f),
-            size = Size(w * 0.16f, h * 0.12f),
-            style = Stroke(width = w * 0.055f, cap = StrokeCap.Round)
         )
     }
 }
@@ -244,14 +177,14 @@ fun BiliTvMascotIcon(
 fun KtvFocusableSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(10.dp),
     containerColor: Color = KtvColors.Surface,
     focusedContainerColor: Color = KtvColors.SurfaceFocused,
-    focusBorderColor: Color = KtvColors.BiliPinkLight,
-    unfocusedBorderColor: Color = Color(0x40FB7299),
+    focusBorderColor: Color = KtvColors.Gold,
+    unfocusedBorderColor: Color = KtvColors.Hairline,
     selected: Boolean = false,
-    selectedBorderColor: Color = KtvColors.BiliBlue,
-    focusedScale: Float = 1.035f,
+    selectedBorderColor: Color = KtvColors.Gold,
+    focusedScale: Float = 1.015f,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable BoxScope.(isFocused: Boolean) -> Unit
 ) {
@@ -265,7 +198,7 @@ fun KtvFocusableSurface(
     val bgColor by animateColorAsState(
         targetValue = when {
             isFocused -> focusedContainerColor
-            selected -> Color(0xDB441F58)
+            selected -> KtvColors.SurfaceElevated
             else -> containerColor
         },
         label = "tv_focus_bg"
@@ -278,7 +211,7 @@ fun KtvFocusableSurface(
         },
         label = "tv_focus_border"
     )
-    val borderWidth: Dp = if (isFocused) 2.5.dp else if (selected) 1.5.dp else 1.dp
+    val borderWidth: Dp = if (isFocused) 1.5.dp else if (selected) 1.dp else 0.5.dp
 
     Surface(
         modifier = modifier
@@ -291,7 +224,7 @@ fun KtvFocusableSurface(
         shape = shape,
         color = bgColor,
         border = BorderStroke(borderWidth, borderColor),
-        shadowElevation = if (isFocused) 16.dp else 3.dp
+        shadowElevation = 0.dp
     ) {
         Box(
             modifier = Modifier.padding(contentPadding),
