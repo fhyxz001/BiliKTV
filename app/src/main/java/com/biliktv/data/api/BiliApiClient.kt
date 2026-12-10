@@ -24,6 +24,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class BiliApiClient(
@@ -531,8 +532,20 @@ class BiliApiClient(
         }
     }
 
+    private data class CacheEntry<T>(val value: T, val expiresAtMs: Long)
+
+    private val videoPartsCache = ConcurrentHashMap<String, CacheEntry<List<VideoPart>>>()
+    private val playUrlCache = ConcurrentHashMap<String, CacheEntry<PlaybackMediaInfo>>()
+
+    fun invalidatePlayUrl(bvid: String, cid: Long) {
+        val prefix = "$bvid:$cid:"
+        playUrlCache.keys.filter { it.startsWith(prefix) }.forEach { playUrlCache.remove(it) }
+    }
+
     suspend fun getVideoParts(bvid: String): Result<List<VideoPart>> = withContext(Dispatchers.IO) {
         runCatching {
+            val now = System.currentTimeMillis()
+            videoPartsCache[bvid]?.takeIf { it.expiresAtMs > now }?.let { return@runCatching it.value }
             val url = "https://api.bilibili.com/x/player/pagelist?bvid=$bvid"
             okHttpClient.newCall(buildRequest(url, "https://www.bilibili.com/video/$bvid")).execute().use { resp ->
                 val body = resp.body?.string() ?: error("Empty pagelist response")
@@ -540,7 +553,7 @@ class BiliApiClient(
                 val code = root.int("code", -1)
                 if (code != 0) error(root.str("message").ifBlank { "获取视频分P失败 ($code)" })
                 val data = root.getAsJsonArray("data") ?: error("Missing pagelist data")
-                data.map { el ->
+                val parts = data.map { el ->
                     val obj = el.asJsonObject
                     VideoPart(
                         cid = obj.long("cid"),
@@ -549,6 +562,8 @@ class BiliApiClient(
                         durationSec = obj.int("duration", 0)
                     )
                 }
+                videoPartsCache[bvid] = CacheEntry(parts, now + 30 * 60 * 1000L)
+                parts
             }
         }
     }
@@ -556,6 +571,9 @@ class BiliApiClient(
     suspend fun getPlayUrl(bvid: String, cid: Long, preferredQn: Int = 80): Result<PlaybackMediaInfo> =
         withContext(Dispatchers.IO) {
             runCatching {
+                val now = System.currentTimeMillis()
+                val cacheKey = "$bvid:$cid:$preferredQn"
+                playUrlCache[cacheKey]?.takeIf { it.expiresAtMs > now }?.let { return@runCatching it.value }
                 if (cachedImgKey.isBlank() || cachedSubKey.isBlank()) {
                     getNavInfo()
                 }
@@ -567,11 +585,15 @@ class BiliApiClient(
                     null
                 }
 
-                if (progressiveResult != null && progressiveResult.progressiveUrls.isNotEmpty()) {
+                val result = if (progressiveResult != null && progressiveResult.progressiveUrls.isNotEmpty()) {
                     progressiveResult
                 } else {
                     dashResult
                 }
+                if (result.videoUrls.isNotEmpty() || result.progressiveUrls.isNotEmpty()) {
+                    playUrlCache[cacheKey] = CacheEntry(result, now + 20 * 60 * 1000L)
+                }
+                result
             }
         }
 

@@ -100,6 +100,18 @@ private fun BiliKtvApp(
         }
     }
 
+    BackHandler(
+        enabled = uiState.updateDialog.visible ||
+            uiState.screen == AppScreen.PLAYER_FULLSCREEN ||
+            uiState.screen == AppScreen.KTV_HALL
+    ) {
+        when {
+            uiState.updateDialog.visible -> viewModel.dismissUpdateDialog()
+            uiState.screen == AppScreen.PLAYER_FULLSCREEN -> viewModel.backToKtvHall()
+            uiState.screen == AppScreen.KTV_HALL -> viewModel.enterFolderSelection()
+        }
+    }
+
     when (uiState.screen) {
         AppScreen.SPLASH_CHECKING -> {
             AnimeStageBackdrop(
