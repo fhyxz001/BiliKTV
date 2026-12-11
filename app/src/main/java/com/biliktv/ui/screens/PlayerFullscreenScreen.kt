@@ -2,6 +2,7 @@ package com.biliktv.ui.screens
 
 import android.view.KeyEvent
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -10,9 +11,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,15 +57,18 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +114,7 @@ fun PlayerFullscreenScreen(
     var showQualityDialog by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var seekFlashText by remember { mutableStateOf<String?>(null) }
+    var backHandledOnDown by remember { mutableStateOf(false) }
 
     val rootFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
@@ -131,10 +136,20 @@ fun PlayerFullscreenScreen(
 
     // Focus Play/Pause when HUD opens; focus root container when HUD hides so key events still arrive
     LaunchedEffect(hudVisible, showQueueDrawer, showQualityDialog) {
+        withFrameNanos { }
         if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
             runCatching { rootFocusRequester.requestFocus() }
         } else if (hudVisible && !showQueueDrawer && !showQualityDialog) {
             runCatching { playPauseFocusRequester.requestFocus() }
+        }
+    }
+
+    // Handle system back gesture (phones/tablets) consistently with remote KEYCODE_BACK
+    BackHandler(enabled = showQualityDialog || showQueueDrawer || hudVisible) {
+        when {
+            showQualityDialog -> showQualityDialog = false
+            showQueueDrawer -> showQueueDrawer = false
+            hudVisible -> hudVisible = false
         }
     }
 
@@ -149,33 +164,42 @@ fun PlayerFullscreenScreen(
     val currentQualityLabel = remember(uiState.availableQualities, uiState.selectedQn) {
         uiState.availableQualities.firstOrNull { it.qn == uiState.selectedQn }?.label ?: "高清"
     }
+    val rootCapturesFocus = !hudVisible && !showQueueDrawer && !showQualityDialog
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(rootFocusRequester)
-            .focusable()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                if (showQueueDrawer) {
-                    showQueueDrawer = false
-                } else if (showQualityDialog) {
-                    showQualityDialog = false
-                } else if (hudVisible) {
-                    hudVisible = false
-                } else {
-                    touchHud()
+            .focusProperties { canFocus = rootCapturesFocus }
+            .focusable(enabled = rootCapturesFocus)
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    if (showQueueDrawer) {
+                        showQueueDrawer = false
+                    } else if (showQualityDialog) {
+                        showQualityDialog = false
+                    } else if (hudVisible) {
+                        hudVisible = false
+                    } else {
+                        touchHud()
+                    }
                 }
             }
             .onPreviewKeyEvent { keyEvent ->
                 val native = keyEvent.nativeKeyEvent
+                if (native.action == KeyEvent.ACTION_UP &&
+                    (native.keyCode == KeyEvent.KEYCODE_BACK || native.keyCode == KeyEvent.KEYCODE_ESCAPE) &&
+                    backHandledOnDown
+                ) {
+                    backHandledOnDown = false
+                    return@onPreviewKeyEvent true
+                }
                 if (native.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
 
                 when (native.keyCode) {
                     KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
+                        backHandledOnDown = true
                         when {
                             showQualityDialog -> showQualityDialog = false
                             showQueueDrawer -> showQueueDrawer = false
@@ -255,6 +279,9 @@ fun PlayerFullscreenScreen(
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     keepScreenOn = true
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
@@ -385,6 +412,7 @@ fun PlayerFullscreenScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .focusProperties { canFocus = !showQueueDrawer && !showQualityDialog }
                     .clip(RoundedCornerShape(20.dp))
                     .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Danger, RoundedCornerShape(20.dp))
@@ -423,6 +451,7 @@ fun PlayerFullscreenScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .focusProperties { canFocus = !showQueueDrawer && !showQualityDialog }
                     .clip(RoundedCornerShape(20.dp))
                     .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(20.dp))
@@ -472,6 +501,7 @@ fun PlayerFullscreenScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusProperties { canFocus = hudVisible && !showQueueDrawer && !showQualityDialog }
                     .background(
                         Brush.verticalGradient(
                             listOf(Color.Transparent, Color(0xE60E0E10))
@@ -586,16 +616,64 @@ fun PlayerFullscreenScreen(
         // 7. In-Player Right Queue Drawer
         AnimatedVisibility(
             visible = showQueueDrawer,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x66000000))
+                    .pointerInput(Unit) {
+                        detectTapGestures { showQueueDrawer = false }
+                    }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showQueueDrawer,
             enter = slideInHorizontally { it } + fadeIn(),
             exit = slideOutHorizontally { it } + fadeOut(),
             modifier = Modifier.align(Alignment.CenterEnd)
         ) {
+            val listState = rememberLazyListState()
+            val closeButtonFocusRequester = remember { FocusRequester() }
+            val targetRowFocusRequester = remember { FocusRequester() }
+            val initialTargetIndex = if (uiState.currentQueueIndex in uiState.queue.indices) {
+                uiState.currentQueueIndex
+            } else {
+                0
+            }
+            var pendingFocusQueueId by remember {
+                mutableStateOf(uiState.queue.getOrNull(initialTargetIndex)?.queueId)
+            }
+
+            LaunchedEffect(showQueueDrawer, pendingFocusQueueId, uiState.queue.size) {
+                if (!showQueueDrawer) return@LaunchedEffect
+                if (uiState.queue.isEmpty()) {
+                    withFrameNanos { }
+                    runCatching { closeButtonFocusRequester.requestFocus() }
+                    pendingFocusQueueId = null
+                } else if (pendingFocusQueueId != null) {
+                    val targetIdx = uiState.queue.indexOfFirst { it.queueId == pendingFocusQueueId }
+                    if (targetIdx >= 0) {
+                        listState.scrollToItem(targetIdx)
+                    }
+                    withFrameNanos { }
+                    val focused = runCatching { targetRowFocusRequester.requestFocus() }.isSuccess
+                    if (!focused) {
+                        runCatching { closeButtonFocusRequester.requestFocus() }
+                    }
+                    pendingFocusQueueId = null
+                }
+            }
+
             Column(
                 modifier = Modifier
                     .width(420.dp)
                     .fillMaxHeight()
                     .background(Color(0xEB141417))
                     .border(1.dp, KtvColors.Hairline)
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .padding(20.dp)
             ) {
                 Row(
@@ -612,7 +690,8 @@ fun PlayerFullscreenScreen(
                     KtvFocusableSurface(
                         onClick = { showQueueDrawer = false },
                         shape = CircleShape,
-                        contentPadding = PaddingValues(8.dp)
+                        contentPadding = PaddingValues(8.dp),
+                        modifier = Modifier.focusRequester(closeButtonFocusRequester)
                     ) {
                         Icon(Icons.Rounded.Close, null, tint = KtvColors.TextPrimary, modifier = Modifier.size(18.dp))
                     }
@@ -620,70 +699,96 @@ fun PlayerFullscreenScreen(
 
                 Spacer(Modifier.height(14.dp))
 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    itemsIndexed(uiState.queue, key = { _, e -> e.queueId }) { idx, entry ->
-                        val isCurrent = idx == uiState.currentQueueIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isCurrent) KtvColors.SurfaceElevated else KtvColors.Surface)
-                                .border(
-                                    width = if (isCurrent) 1.dp else 0.5.dp,
-                                    color = if (isCurrent) KtvColors.Gold else KtvColors.Hairline,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (isCurrent) "▶ ${entry.effectiveTitle}" else "${idx + 1}. ${entry.effectiveTitle}",
-                                    color = if (isCurrent) KtvColors.Gold else KtvColors.TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = entry.song.artist,
-                                    color = KtvColors.TextSecondary,
-                                    fontSize = 12.sp,
-                                    maxLines = 1
-                                )
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            KtvFocusableSurface(
-                                onClick = {
-                                    onPlayQueueIndex(idx)
-                                    showQueueDrawer = false
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(8.dp)
+                if (uiState.queue.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "当前已点歌单为空",
+                            color = KtvColors.TextMuted,
+                            fontSize = 14.sp
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        itemsIndexed(uiState.queue, key = { _, e -> e.queueId }) { idx, entry ->
+                            val isCurrent = idx == uiState.currentQueueIndex
+                            val isPendingFocus = entry.queueId == pendingFocusQueueId
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isCurrent) KtvColors.SurfaceElevated else KtvColors.Surface)
+                                    .border(
+                                        width = if (isCurrent) 1.dp else 0.5.dp,
+                                        color = if (isCurrent) KtvColors.Gold else KtvColors.Hairline,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, null, tint = KtvColors.Gold, modifier = Modifier.size(16.dp))
-                            }
-                            if (!isCurrent) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isCurrent) "▶ ${entry.effectiveTitle}" else "${idx + 1}. ${entry.effectiveTitle}",
+                                        color = if (isCurrent) KtvColors.Gold else KtvColors.TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = entry.song.artist,
+                                        color = KtvColors.TextSecondary,
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                KtvFocusableSurface(
+                                    onClick = {
+                                        onPlayQueueIndex(idx)
+                                        showQueueDrawer = false
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(8.dp),
+                                    modifier = if (isPendingFocus) {
+                                        Modifier.focusRequester(targetRowFocusRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, null, tint = KtvColors.Gold, modifier = Modifier.size(16.dp))
+                                }
+                                if (!isCurrent) {
+                                    Spacer(Modifier.width(4.dp))
+                                    KtvFocusableSurface(
+                                        onClick = { onMoveQueueNext(entry.queueId) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(8.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.ArrowUpward, null, tint = KtvColors.GoldSoft, modifier = Modifier.size(16.dp))
+                                    }
+                                }
                                 Spacer(Modifier.width(4.dp))
                                 KtvFocusableSurface(
-                                    onClick = { onMoveQueueNext(entry.queueId) },
+                                    onClick = {
+                                        pendingFocusQueueId = uiState.queue.getOrNull(idx + 1)?.queueId
+                                            ?: uiState.queue.getOrNull(idx - 1)?.queueId
+                                        onRemoveFromQueue(entry.queueId)
+                                    },
                                     shape = RoundedCornerShape(8.dp),
+                                    focusBorderColor = KtvColors.Danger,
                                     contentPadding = PaddingValues(8.dp)
                                 ) {
-                                    Icon(Icons.Rounded.ArrowUpward, null, tint = KtvColors.GoldSoft, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.DeleteOutline, null, tint = KtvColors.Danger, modifier = Modifier.size(16.dp))
                                 }
-                            }
-                            Spacer(Modifier.width(4.dp))
-                            KtvFocusableSurface(
-                                onClick = { onRemoveFromQueue(entry.queueId) },
-                                shape = RoundedCornerShape(8.dp),
-                                focusBorderColor = KtvColors.Danger,
-                                contentPadding = PaddingValues(8.dp)
-                            ) {
-                                Icon(Icons.Rounded.DeleteOutline, null, tint = KtvColors.Danger, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -693,10 +798,23 @@ fun PlayerFullscreenScreen(
 
         // 8. Quality Picker Overlay
         if (showQualityDialog) {
+            val selectedQualityFocusRequester = remember { FocusRequester() }
+            val focusTargetQn = remember(uiState.availableQualities, uiState.selectedQn) {
+                uiState.availableQualities.firstOrNull { it.qn == uiState.selectedQn }?.qn
+                    ?: uiState.availableQualities.firstOrNull()?.qn
+            }
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                runCatching { selectedQualityFocusRequester.requestFocus() }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0x99000000)),
+                    .background(Color(0x99000000))
+                    .pointerInput(Unit) {
+                        detectTapGestures { showQualityDialog = false }
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -705,6 +823,7 @@ fun PlayerFullscreenScreen(
                         .clip(RoundedCornerShape(18.dp))
                         .background(KtvColors.BgStage)
                         .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(18.dp))
+                        .pointerInput(Unit) { detectTapGestures { } }
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -720,7 +839,15 @@ fun PlayerFullscreenScreen(
                             selected = selected,
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (q.qn == focusTargetQn) {
+                                        Modifier.focusRequester(selectedQualityFocusRequester)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
