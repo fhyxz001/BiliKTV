@@ -943,6 +943,23 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         showToast("已顶置：《${item.effectiveTitle}》")
     }
 
+    private fun resetToEmptyQueue() {
+        playResolveJob?.cancel()
+        playerController.stop()
+        _uiState.update {
+            it.copy(
+                queue = emptyList(),
+                currentQueueIndex = -1,
+                isResolvingPlayback = false,
+                playbackError = null,
+                availableQualities = emptyList(),
+                queueFinished = false,
+                bannerNotification = null,
+                screen = if (it.screen == AppScreen.PLAYER_FULLSCREEN) AppScreen.KTV_HALL else it.screen
+            )
+        }
+    }
+
     fun removeFromQueue(queueId: String) {
         val state = _uiState.value
         val removeIdx = state.queue.indexOfFirst { it.queueId == queueId }
@@ -951,14 +968,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
         mutable.removeAt(removeIdx)
 
         if (mutable.isEmpty()) {
-            playerController.stop()
-            _uiState.update {
-                it.copy(
-                    queue = emptyList(),
-                    currentQueueIndex = -1,
-                    queueFinished = false
-                )
-            }
+            resetToEmptyQueue()
             return
         }
 
@@ -977,15 +987,7 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearQueue() {
-        playerController.stop()
-        _uiState.update {
-            it.copy(
-                queue = emptyList(),
-                currentQueueIndex = -1,
-                queueFinished = false,
-                screen = if (it.screen == AppScreen.PLAYER_FULLSCREEN) AppScreen.KTV_HALL else it.screen
-            )
-        }
+        resetToEmptyQueue()
         showToast("已清空点歌单")
     }
 
@@ -1017,8 +1019,9 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
                     resolvedCid = preferredPart.cid
                     _uiState.update { state ->
                         val updated = state.queue.toMutableList()
-                        if (index in updated.indices && updated[index].queueId == entry.queueId) {
-                            updated[index] = updated[index].copy(
+                        val targetIdx = updated.indexOfFirst { it.queueId == entry.queueId }
+                        if (targetIdx >= 0) {
+                            updated[targetIdx] = updated[targetIdx].copy(
                                 cid = resolvedCid,
                                 partTitle = preferredPart.partTitle,
                                 partDurationSec = preferredPart.durationSec
@@ -1109,8 +1112,13 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
             playQueueIndex(nextIdx, enterFullscreen = state.screen == AppScreen.PLAYER_FULLSCREEN)
         } else if (state.loopMode == LoopMode.QUEUE_LOOP || fromUserSkip) {
             if (state.queue.size == 1 && fromUserSkip) {
-                playerController.replay()
-                showBanner("当前仅有一首歌曲，已重新开始播放")
+                if (!state.playbackError.isNullOrBlank()) {
+                    playQueueIndex(0, enterFullscreen = state.screen == AppScreen.PLAYER_FULLSCREEN)
+                } else {
+                    _uiState.update { it.copy(queueFinished = false) }
+                    playerController.replay()
+                    showBanner("当前仅有一首歌曲，已重新开始播放")
+                }
             } else {
                 playQueueIndex(0, enterFullscreen = state.screen == AppScreen.PLAYER_FULLSCREEN)
             }
@@ -1133,6 +1141,10 @@ class KtvViewModel(application: Application) : AndroidViewModel(application) {
     fun replayCurrentSong() {
         val state = _uiState.value
         if (state.currentEntry == null) return
+        if (!state.playbackError.isNullOrBlank()) {
+            retryCurrentPlayback()
+            return
+        }
         _uiState.update { it.copy(queueFinished = false) }
         playerController.replay()
         showBanner("重唱：《${state.currentEntry?.effectiveTitle}》")

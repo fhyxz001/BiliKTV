@@ -45,7 +45,16 @@ class BiliApiClient(
     @Volatile
     private var cachedSubKey: String = ""
 
-    private fun buildRequest(url: String, referer: String = DEFAULT_REFERER): Request {
+    private fun buildRequest(url: String, referer: String = DEFAULT_REFERER): Request =
+        buildRequestBuilder(url, referer).build()
+
+    private fun buildPostRequest(
+        url: String,
+        body: okhttp3.RequestBody,
+        referer: String = DEFAULT_REFERER
+    ): Request = buildRequestBuilder(url, referer).post(body).build()
+
+    private fun buildRequestBuilder(url: String, referer: String = DEFAULT_REFERER): Request.Builder {
         val builder = Request.Builder()
             .url(url)
             .header("User-Agent", DESKTOP_USER_AGENT)
@@ -57,7 +66,7 @@ class BiliApiClient(
         if (cookie.isNotBlank()) {
             builder.header("Cookie", cookie)
         }
-        return builder.build()
+        return builder
     }
 
     /** passport 域下的表单 POST（发送短信、短信登录均走 application/x-www-form-urlencoded） */
@@ -415,11 +424,7 @@ class BiliApiClient(
                     .add("privacy", "0")
                     .add("csrf", csrf)
                     .build()
-                val req = Request.Builder()
-                    .url("https://api.bilibili.com/x/v3/fav/folder/add")
-                    .post(form)
-                    .header("Referer", "https://www.bilibili.com/")
-                    .build()
+                val req = buildPostRequest("https://api.bilibili.com/x/v3/fav/folder/add", form)
                 okHttpClient.newCall(req).execute().use { resp ->
                     val body = resp.body?.string().orEmpty()
                     val root = gson.fromJson(body, JsonObject::class.java)
@@ -443,11 +448,7 @@ class BiliApiClient(
                     .add("add_media_ids", mediaId.toString())
                     .add("csrf", csrf)
                     .build()
-                val req = Request.Builder()
-                    .url("https://api.bilibili.com/x/v3/fav/resource/deal")
-                    .post(form)
-                    .header("Referer", "https://www.bilibili.com/")
-                    .build()
+                val req = buildPostRequest("https://api.bilibili.com/x/v3/fav/resource/deal", form)
                 okHttpClient.newCall(req).execute().use { resp ->
                     val body = resp.body?.string().orEmpty()
                     val root = gson.fromJson(body, JsonObject::class.java)

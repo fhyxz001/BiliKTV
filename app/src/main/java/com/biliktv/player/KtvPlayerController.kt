@@ -80,6 +80,8 @@ class KtvPlayerController(
     fun playMedia(mediaInfo: PlaybackMediaInfo, startPositionMs: Long = 0L) {
         currentMediaInfo = mediaInfo
         triedProgressiveFallback = false
+        _positionMs.value = startPositionMs.coerceAtLeast(0L)
+        _durationMs.value = 0L
 
         dataSourceFactory.setDefaultRequestProperties(
             mapOf(
@@ -160,7 +162,13 @@ class KtvPlayerController(
     }
 
     fun stop() {
+        currentMediaInfo = null
+        triedProgressiveFallback = false
         player.stop()
+        _isPlaying.value = false
+        _isBuffering.value = false
+        _positionMs.value = 0L
+        _durationMs.value = 0L
     }
 
     fun release() {

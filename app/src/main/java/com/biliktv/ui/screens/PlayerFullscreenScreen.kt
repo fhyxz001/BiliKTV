@@ -159,6 +159,10 @@ fun PlayerFullscreenScreen(
 
     val rootFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
+    val errorRetryFocusRequester = remember { FocusRequester() }
+    val queueFinishedBackFocusRequester = remember { FocusRequester() }
+    val hasPlaybackError = !uiState.playbackError.isNullOrBlank()
+    val hasCenterOverlay = hasPlaybackError || uiState.queueFinished
 
     fun touchHud() {
         lastInteractionTime = System.currentTimeMillis()
@@ -175,13 +179,22 @@ fun PlayerFullscreenScreen(
         }
     }
 
-    // Focus Play/Pause when HUD opens; focus root container when HUD hides so key events still arrive
-    LaunchedEffect(hudVisible, showQueueDrawer, showQualityDialog) {
+    // Focus overlay / Play-Pause / root container according to active layer
+    LaunchedEffect(
+        hudVisible,
+        showQueueDrawer,
+        showQualityDialog,
+        hasPlaybackError,
+        uiState.queueFinished
+    ) {
         withFrameNanos { }
-        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
-            runCatching { rootFocusRequester.requestFocus() }
-        } else if (hudVisible && !showQueueDrawer && !showQualityDialog) {
-            runCatching { playPauseFocusRequester.requestFocus() }
+        if (!showQueueDrawer && !showQualityDialog) {
+            when {
+                hasPlaybackError -> runCatching { errorRetryFocusRequester.requestFocus() }
+                uiState.queueFinished -> runCatching { queueFinishedBackFocusRequester.requestFocus() }
+                !hudVisible -> runCatching { rootFocusRequester.requestFocus() }
+                else -> runCatching { playPauseFocusRequester.requestFocus() }
+            }
         }
     }
 
@@ -205,15 +218,17 @@ fun PlayerFullscreenScreen(
     val currentQualityLabel = remember(uiState.availableQualities, uiState.selectedQn) {
         uiState.availableQualities.firstOrNull { it.qn == uiState.selectedQn }?.label ?: "高清"
     }
-    val rootCapturesFocus = !hudVisible && !showQueueDrawer && !showQualityDialog
+    val rootCapturesFocus = !hudVisible && !showQueueDrawer && !showQualityDialog && !hasCenterOverlay
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(rootFocusRequester)
+            // Keep FocusTargetNode attached at root so canFocus=false only disables the root Box
+            // instead of cascading down to HUD buttons, overlays, queue drawer, and quality dialog.
             .focusProperties { canFocus = rootCapturesFocus }
-            .focusable(enabled = rootCapturesFocus)
+            .focusable()
             .pointerInput(Unit) {
                 detectTapGestures {
                     if (showQueueDrawer) {
@@ -274,7 +289,7 @@ fun PlayerFullscreenScreen(
                     }
 
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                        if (rootCapturesFocus) {
                             onSeekBy(-10_000L)
                             seekFlashText = "快退 10 秒"
                             true
@@ -285,7 +300,7 @@ fun PlayerFullscreenScreen(
                     }
 
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                        if (rootCapturesFocus) {
                             onSeekBy(10_000L)
                             seekFlashText = "快进 10 秒"
                             true
@@ -299,7 +314,7 @@ fun PlayerFullscreenScreen(
                     KeyEvent.KEYCODE_DPAD_DOWN,
                     KeyEvent.KEYCODE_DPAD_CENTER,
                     KeyEvent.KEYCODE_ENTER -> {
-                        if (!hudVisible && !showQueueDrawer && !showQualityDialog) {
+                        if (rootCapturesFocus) {
                             touchHud()
                             true
                         } else {
@@ -533,6 +548,7 @@ fun PlayerFullscreenScreen(
                 ) {
                     KtvFocusableSurface(
                         onClick = onRetry,
+                        modifier = Modifier.focusRequester(errorRetryFocusRequester),
                         contentPadding = PaddingValues(
                             horizontal = if (isPhoneLandscape) 14.dp else 18.dp,
                             vertical = if (isPhoneLandscape) 8.dp else 10.dp
@@ -609,6 +625,7 @@ fun PlayerFullscreenScreen(
                 ) {
                     KtvFocusableSurface(
                         onClick = onBackToHall,
+                        modifier = Modifier.focusRequester(queueFinishedBackFocusRequester),
                         containerColor = KtvColors.GoldMuted,
                         unfocusedBorderColor = KtvColors.BorderHighlight,
                         contentPadding = PaddingValues(
