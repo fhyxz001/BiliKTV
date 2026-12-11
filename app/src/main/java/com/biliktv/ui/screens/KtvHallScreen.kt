@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import com.biliktv.ui.theme.isTvDevice
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.ContentScale
@@ -144,11 +145,13 @@ fun KtvHallScreen(
     val breakpoint = rememberWindowBreakpoint()
     val isCompact = breakpoint == WindowBreakpoint.COMPACT
     val isMedium = breakpoint == WindowBreakpoint.MEDIUM
-    val outerHPad = if (isCompact) 12.dp else if (isMedium) 16.dp else 24.dp
-    val outerVPad = if (isCompact) 10.dp else if (isMedium) 12.dp else 16.dp
-    val allSongsColumns = if (isCompact) 2 else if (isMedium) 2 else 3
-    val detailColumns = if (isCompact) 1 else 2
-    val pinyinRailWidth = if (isCompact) 218.dp else if (isMedium) 240.dp else 305.dp
+    val isTv = LocalContext.current.isTvDevice()
+    // Leave a generous title-safe margin on televisions; overscan can otherwise clip controls.
+    val outerHPad = if (isTv) 40.dp else if (isCompact) 12.dp else if (isMedium) 16.dp else 24.dp
+    val outerVPad = if (isTv) 26.dp else if (isCompact) 10.dp else if (isMedium) 12.dp else 16.dp
+    val allSongsColumns = if (isTv) 4 else if (isCompact) 2 else if (isMedium) 2 else 3
+    val detailColumns = if (isTv) 3 else if (isCompact) 1 else 2
+    val pinyinRailWidth = if (isTv) 330.dp else if (isCompact) 218.dp else if (isMedium) 240.dp else 305.dp
 
     val queuedBvidCounts = remember(uiState.queue) {
         uiState.queue.groupingBy { it.song.bvid }.eachCount()
@@ -210,7 +213,7 @@ fun KtvHallScreen(
                 onSharePlaylist = { showShareDialog = true }
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (isTv) 20.dp else 14.dp))
 
             // 2. Main Area: Left KTV Navigation Rail + Right Song Stage
             Row(
@@ -234,10 +237,10 @@ fun KtvHallScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(if (isTv) 22.dp else 14.dp))
                         .background(KtvColors.BgStage)
-                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
-                        .padding(16.dp)
+                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(if (isTv) 22.dp else 14.dp))
+                        .padding(if (isTv) 24.dp else 16.dp)
                 ) {
                     when {
                         uiState.songs.isEmpty() && uiState.isLoadingSongs -> {
@@ -1006,8 +1009,8 @@ private fun SongGridView(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (rememberWindowBreakpoint() == WindowBreakpoint.EXPANDED) 20.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (rememberWindowBreakpoint() == WindowBreakpoint.EXPANDED) 20.dp else 14.dp),
                 contentPadding = PaddingValues(bottom = 8.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -1141,7 +1144,7 @@ private fun KtvSongCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val scale by animateFloatAsState(if (isFocused) 1.045f else 1f, label = "song_scale")
+    val scale by animateFloatAsState(if (isFocused) 1.055f else 1f, label = "song_scale")
     val borderColor by animateColorAsState(
         when {
             isFocused -> KtvColors.Gold
@@ -1165,10 +1168,10 @@ private fun KtvSongCard(
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = bgColor,
-        border = BorderStroke(if (isFocused) 2.dp else 0.5.dp, borderColor),
-        shadowElevation = 0.dp
+        border = BorderStroke(if (isFocused) 3.dp else 0.5.dp, borderColor),
+        shadowElevation = if (isFocused) 10.dp else 0.dp
     ) {
         Box(
             modifier = Modifier
@@ -1256,17 +1259,17 @@ private fun KtvSongCard(
                             )
                         )
                     )
-                    .padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 7.dp)
+                    .padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 12.dp)
             ) {
                 Text(
                     text = song.displayTitle,
                     color = if (isFocused) KtvColors.GoldSoft else KtvColors.TextPrimary,
-                    fontSize = 13.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
