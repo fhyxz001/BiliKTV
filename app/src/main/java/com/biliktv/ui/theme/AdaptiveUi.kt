@@ -2,6 +2,7 @@ package com.biliktv.ui.theme
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,70 @@ fun rememberWindowBreakpoint(): WindowBreakpoint {
         widthDp < 840 -> WindowBreakpoint.MEDIUM
         else -> WindowBreakpoint.EXPANDED
     }
+}
+
+/**
+ * 纯函数判定：仅在非 TV 设备、竖屏且宽度小于 600dp 时启用专属手机竖屏 UI。
+ */
+internal fun shouldUsePhonePortraitLayout(
+    isTv: Boolean,
+    isPortraitOrientation: Boolean,
+    isLandscapeOrientation: Boolean,
+    screenWidthDp: Int,
+    screenHeightDp: Int
+): Boolean {
+    if (isTv) return false
+    if (isLandscapeOrientation) return false
+    val isPortrait = isPortraitOrientation || screenHeightDp > screenWidthDp
+    return isPortrait && screenWidthDp < 600
+}
+
+/**
+ * 纯函数判定：仅在非 TV 设备、横屏且高度较矮（< 500dp）的小屏手机横屏时启用专属手机横屏 UI。
+ */
+internal fun shouldUsePhoneLandscapeLayout(
+    isTv: Boolean,
+    isPortraitOrientation: Boolean,
+    isLandscapeOrientation: Boolean,
+    screenWidthDp: Int,
+    screenHeightDp: Int
+): Boolean {
+    if (isTv) return false
+    if (isPortraitOrientation) return false
+    val isLandscape = isLandscapeOrientation || screenWidthDp > screenHeightDp
+    return isLandscape && screenHeightDp < 500
+}
+
+/**
+ * 仅在非 TV 设备、屏幕处于竖屏且宽度小于 600dp 时启用专属手机竖屏 UI。
+ */
+@Composable
+fun rememberIsPhonePortrait(): Boolean {
+    if (LocalContext.current.isTvDevice()) return false
+    val config = LocalConfiguration.current
+    return shouldUsePhonePortraitLayout(
+        isTv = false,
+        isPortraitOrientation = config.orientation == Configuration.ORIENTATION_PORTRAIT,
+        isLandscapeOrientation = config.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        screenWidthDp = config.screenWidthDp,
+        screenHeightDp = config.screenHeightDp
+    )
+}
+
+/**
+ * 仅在非 TV 设备、屏幕处于小屏手机横屏（高度 < 500dp）时启用专属手机横屏 UI。
+ */
+@Composable
+fun rememberIsPhoneLandscape(): Boolean {
+    if (LocalContext.current.isTvDevice()) return false
+    val config = LocalConfiguration.current
+    return shouldUsePhoneLandscapeLayout(
+        isTv = false,
+        isPortraitOrientation = config.orientation == Configuration.ORIENTATION_PORTRAIT,
+        isLandscapeOrientation = config.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        screenWidthDp = config.screenWidthDp,
+        screenHeightDp = config.screenHeightDp
+    )
 }
 
 @Composable

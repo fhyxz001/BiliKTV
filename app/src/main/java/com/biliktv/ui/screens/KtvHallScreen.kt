@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,14 +34,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -109,6 +114,8 @@ import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
 import com.biliktv.ui.theme.KtvImageStageBackdrop
 import com.biliktv.ui.theme.WindowBreakpoint
+import com.biliktv.ui.theme.rememberIsPhoneLandscape
+import com.biliktv.ui.theme.rememberIsPhonePortrait
 import com.biliktv.ui.theme.rememberWindowBreakpoint
 import com.biliktv.util.SongTitleParser
 
@@ -146,6 +153,8 @@ fun KtvHallScreen(
     var showShareDialog by remember { mutableStateOf(false) }
     var actionMenuSong by remember { mutableStateOf<KtvSongItem?>(null) }
 
+    val isPhonePortrait = rememberIsPhonePortrait()
+    val isPhoneLandscape = rememberIsPhoneLandscape()
     val breakpoint = rememberWindowBreakpoint()
     val isCompact = breakpoint == WindowBreakpoint.COMPACT
     val isMedium = breakpoint == WindowBreakpoint.MEDIUM
@@ -197,7 +206,83 @@ fun KtvHallScreen(
         }
     }
 
-    KtvImageStageBackdrop(backgroundResId = R.drawable.bg_anime_ktv_stage) {
+    if (isPhonePortrait) {
+        PhoneKtvHallContent(
+            uiState = uiState,
+            isPlaying = isPlaying,
+            clickPlaysImmediately = clickPlaysImmediately,
+            filteredSongs = filteredSongs,
+            artistGroups = artistGroups,
+            queuedBvidCounts = queuedBvidCounts,
+            onToggleClickMode = { clickPlaysImmediately = !clickPlaysImmediately },
+            onSelectSection = onSelectSection,
+            onSwitchFolder = onSwitchFolder,
+            onReloadFolder = onReloadFolder,
+            onAppendPinyin = onAppendPinyin,
+            onBackspacePinyin = onBackspacePinyin,
+            onClearPinyin = onClearPinyin,
+            onSelectArtist = onSelectArtist,
+            onSongClick = { song ->
+                if (clickPlaysImmediately && song.pageCount <= 1) {
+                    onPlayNow(song, null)
+                } else {
+                    onSongClick(song, true)
+                }
+            },
+            onSongMoreClick = { song -> actionMenuSong = song },
+            onPlayAllFiltered = { onPlayAllFiltered(filteredSongs) },
+            onRandomSong = onRandomSong,
+            onPlayQueueIndex = onPlayQueueIndex,
+            onMoveQueueNext = onMoveQueueNext,
+            onRemoveFromQueue = onRemoveFromQueue,
+            onClearQueue = onClearQueue,
+            onCycleLoopMode = onCycleLoopMode,
+            onTogglePlayPause = onTogglePlayPause,
+            onNextSong = onNextSong,
+            onOpenFullscreen = onOpenFullscreen,
+            onOpenShare = { showShareDialog = true },
+            onOpenUpdate = onOpenUpdate
+        )
+    } else if (isPhoneLandscape) {
+        PhoneLandscapeKtvHallContent(
+            uiState = uiState,
+            isPlaying = isPlaying,
+            clickPlaysImmediately = clickPlaysImmediately,
+            filteredSongs = filteredSongs,
+            artistGroups = artistGroups,
+            queuedBvidCounts = queuedBvidCounts,
+            onToggleClickMode = { clickPlaysImmediately = !clickPlaysImmediately },
+            onSelectSection = onSelectSection,
+            onSwitchFolder = onSwitchFolder,
+            onReloadFolder = onReloadFolder,
+            onAppendPinyin = onAppendPinyin,
+            onBackspacePinyin = onBackspacePinyin,
+            onClearPinyin = onClearPinyin,
+            onSelectArtist = onSelectArtist,
+            onSongClick = { song ->
+                if (clickPlaysImmediately && song.pageCount <= 1) {
+                    onPlayNow(song, null)
+                } else {
+                    onSongClick(song, true)
+                }
+            },
+            onSongMoreClick = { song -> actionMenuSong = song },
+            onPlayAllFiltered = { onPlayAllFiltered(filteredSongs) },
+            onRandomSong = onRandomSong,
+            onPlayQueueIndex = onPlayQueueIndex,
+            onMoveQueueNext = onMoveQueueNext,
+            onRemoveFromQueue = onRemoveFromQueue,
+            onClearQueue = onClearQueue,
+            onCycleLoopMode = onCycleLoopMode,
+            onTogglePlayPause = onTogglePlayPause,
+            onReplay = onReplay,
+            onNextSong = onNextSong,
+            onOpenFullscreen = onOpenFullscreen,
+            onOpenShare = { showShareDialog = true },
+            onOpenUpdate = onOpenUpdate
+        )
+    } else {
+        KtvImageStageBackdrop(backgroundResId = R.drawable.bg_anime_ktv_stage) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val screenW = maxWidth
             val pinyinColumns = when {
@@ -414,52 +499,53 @@ fun KtvHallScreen(
                 }
             }
         }
+    }
+    }
 
-        // Multi-part video picker dialog
-        val multiPart = uiState.multiPartDialog
-        if (multiPart != null) {
-            MultiPartPickerDialog(
-                state = multiPart,
-                onDismiss = onDismissMultiPart,
-                onAddPart = { part -> onAddToQueue(multiPart.song, part) },
-                onPlayPartNow = { part -> onPlayNow(multiPart.song, part) },
-                onQueueAll = { startNow ->
-                    onQueueAllParts(multiPart.song, multiPart.parts, startNow)
-                }
-            )
-        }
+    // Multi-part video picker dialog
+    val multiPart = uiState.multiPartDialog
+    if (multiPart != null) {
+        MultiPartPickerDialog(
+            state = multiPart,
+            onDismiss = onDismissMultiPart,
+            onAddPart = { part -> onAddToQueue(multiPart.song, part) },
+            onPlayPartNow = { part -> onPlayNow(multiPart.song, part) },
+            onQueueAll = { startNow ->
+                onQueueAllParts(multiPart.song, multiPart.parts, startNow)
+            }
+        )
+    }
 
-        if (showShareDialog) {
-            SharePlaylistDialog(
-                defaultTitle = uiState.currentFolder?.title ?: "BiliKTV 歌单",
-                songs = uiState.songs,
-                onDismiss = { showShareDialog = false }
-            )
-        }
+    if (showShareDialog) {
+        SharePlaylistDialog(
+            defaultTitle = uiState.currentFolder?.title ?: "BiliKTV 歌单",
+            songs = uiState.songs,
+            onDismiss = { showShareDialog = false }
+        )
+    }
 
-        // Song quick action dialog (on long-press)
-        val menuSong = actionMenuSong
-        if (menuSong != null) {
-            SongActionDialog(
-                song = menuSong,
-                onDismiss = { actionMenuSong = null },
-                onAddToQueue = {
-                    actionMenuSong = null
-                    if (menuSong.pageCount > 1) onSongClick(menuSong, true)
-                    else onAddToQueue(menuSong, null)
-                },
-                onInsertNext = {
-                    actionMenuSong = null
-                    if (menuSong.pageCount > 1) onSongClick(menuSong, true)
-                    else onInsertNext(menuSong, null)
-                },
-                onPlayNow = {
-                    actionMenuSong = null
-                    if (menuSong.pageCount > 1) onSongClick(menuSong, true)
-                    else onPlayNow(menuSong, null)
-                }
-            )
-        }
+    // Song quick action dialog (on long-press)
+    val menuSong = actionMenuSong
+    if (menuSong != null) {
+        SongActionDialog(
+            song = menuSong,
+            onDismiss = { actionMenuSong = null },
+            onAddToQueue = {
+                actionMenuSong = null
+                if (menuSong.pageCount > 1) onSongClick(menuSong, true)
+                else onAddToQueue(menuSong, null)
+            },
+            onInsertNext = {
+                actionMenuSong = null
+                if (menuSong.pageCount > 1) onSongClick(menuSong, true)
+                else onInsertNext(menuSong, null)
+            },
+            onPlayNow = {
+                actionMenuSong = null
+                if (menuSong.pageCount > 1) onSongClick(menuSong, true)
+                else onPlayNow(menuSong, null)
+            }
+        )
     }
 }
 
@@ -1971,6 +2057,7 @@ private fun DockControlButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MultiPartPickerDialog(
     state: MultiPartDialogState,
@@ -1979,10 +2066,14 @@ private fun MultiPartPickerDialog(
     onPlayPartNow: (VideoPart) -> Unit,
     onQueueAll: (Boolean) -> Unit
 ) {
+    val isCompactDialog = rememberWindowBreakpoint() == WindowBreakpoint.COMPACT
+    val isShortLandscape = rememberIsPhoneLandscape()
+
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .width(640.dp)
+                .fillMaxWidth()
+                .widthIn(max = 640.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color(0xFA0C0F17))
                 .border(
@@ -1992,7 +2083,8 @@ private fun MultiPartPickerDialog(
                     ),
                     shape = RoundedCornerShape(22.dp)
                 )
-                .padding(24.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(if (isCompactDialog || isShortLandscape) 16.dp else 24.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2002,7 +2094,7 @@ private fun MultiPartPickerDialog(
                 Text(
                     text = state.song.displayTitle,
                     color = KtvColors.TextPrimary,
-                    fontSize = 19.sp,
+                    fontSize = if (isCompactDialog) 16.sp else 19.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -2040,9 +2132,10 @@ private fun MultiPartPickerDialog(
                     Text(state.error, color = KtvColors.Danger, fontSize = 15.sp)
                 }
                 else -> {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         KtvFocusableSurface(
                             onClick = { onQueueAll(false) },
@@ -2090,78 +2183,150 @@ private fun MultiPartPickerDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 280.dp)
+                            .heightIn(max = if (isShortLandscape) 140.dp else 280.dp)
                     ) {
                         items(state.parts, key = { it.cid }) { part ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(KtvColors.Surface)
-                                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
+                            if (isCompactDialog) {
+                                Column(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(KtvColors.SurfaceElevated)
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(KtvColors.Surface)
+                                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
                                 ) {
-                                    Text(
-                                        text = "P${part.page}",
-                                        color = KtvColors.GoldSoft,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(KtvColors.SurfaceElevated)
+                                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "P${part.page}",
+                                                color = KtvColors.GoldSoft,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = part.partTitle,
+                                            color = KtvColors.TextPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = SongTitleParser.formatDuration(part.durationSec),
+                                            color = KtvColors.TextMuted,
+                                            fontSize = 11.sp,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        KtvFocusableSurface(
+                                            onClick = { onAddPart(part) },
+                                            shape = RoundedCornerShape(8.dp),
+                                            containerColor = KtvColors.SurfaceElevated,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text("点歌", color = KtvColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        KtvFocusableSurface(
+                                            onClick = { onPlayPartNow(part) },
+                                            shape = RoundedCornerShape(8.dp),
+                                            containerColor = Color(0xFF211C12),
+                                            unfocusedBorderColor = KtvColors.BorderHighlight,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text("立即唱", color = KtvColors.GoldSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                 }
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = part.partTitle,
-                                    color = KtvColors.TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = SongTitleParser.formatDuration(part.durationSec),
-                                    color = KtvColors.TextMuted,
-                                    fontSize = 12.sp,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                KtvFocusableSurface(
-                                    onClick = { onAddPart(part) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    containerColor = KtvColors.SurfaceElevated,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
-                                ) { isFocused ->
-                                    Text(
-                                        text = "点歌",
-                                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                KtvFocusableSurface(
-                                    onClick = { onPlayPartNow(part) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    containerColor = Color(0xFF211C12),
-                                    focusedContainerColor = Color(0xFF2E2618),
-                                    unfocusedBorderColor = KtvColors.BorderHighlight,
-                                    focusBorderColor = KtvColors.Gold,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(KtvColors.Surface)
+                                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(KtvColors.SurfaceElevated)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = "P${part.page}",
+                                            color = KtvColors.GoldSoft,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
                                     Text(
-                                        text = "立即唱",
-                                        color = KtvColors.GoldSoft,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        text = part.partTitle,
+                                        color = KtvColors.TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = SongTitleParser.formatDuration(part.durationSec),
+                                        color = KtvColors.TextMuted,
+                                        fontSize = 12.sp,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    KtvFocusableSurface(
+                                        onClick = { onAddPart(part) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        containerColor = KtvColors.SurfaceElevated,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                                    ) { isFocused ->
+                                        Text(
+                                            text = "点歌",
+                                            color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    KtvFocusableSurface(
+                                        onClick = { onPlayPartNow(part) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        containerColor = Color(0xFF211C12),
+                                        focusedContainerColor = Color(0xFF2E2618),
+                                        unfocusedBorderColor = KtvColors.BorderHighlight,
+                                        focusBorderColor = KtvColors.Gold,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            text = "立即唱",
+                                            color = KtvColors.GoldSoft,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -2200,11 +2365,13 @@ private fun SongActionDialog(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .width(420.dp)
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(KtvColors.BgStage)
                 .border(1.5.dp, KtvColors.Gold.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
-                .padding(22.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
@@ -2271,13 +2438,17 @@ private fun SharePlaylistDialog(
         if (shareUri.isBlank()) null else QrCodeGenerator.generateBitmap(shareUri, 420)
     }
 
+    val isShortLandscape = rememberIsPhoneLandscape()
+
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 460.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(KtvColors.Surface)
                 .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
+                .verticalScroll(rememberScrollState())
                 .padding(18.dp)
         ) {
             Row(
@@ -2305,7 +2476,7 @@ private fun SharePlaylistDialog(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .size(168.dp)
+                    .size(if (isShortLandscape) 120.dp else 168.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.White)
                     .padding(8.dp),
@@ -2361,7 +2532,7 @@ private fun SharePlaylistDialog(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(if (isShortLandscape) 130.dp else 210.dp)
             ) {
                 items(songs, key = { "${it.aid}_${it.indexNumber}" }) { song ->
                     val checked = selectedAids.contains(song.aid)

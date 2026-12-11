@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +69,8 @@ import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
 import com.biliktv.ui.theme.WindowBreakpoint
+import com.biliktv.ui.theme.rememberIsPhoneLandscape
+import com.biliktv.ui.theme.rememberIsPhonePortrait
 import com.biliktv.ui.theme.rememberWindowBreakpoint
 
 @Composable
@@ -79,6 +82,8 @@ fun FolderSelectionScreen(
     onLogout: () -> Unit,
     onImportPlaylist: (String, List<Long>, (Result<Int>) -> Unit) -> Unit
 ) {
+    val isPhonePortrait = rememberIsPhonePortrait()
+    val isPhoneLandscape = rememberIsPhoneLandscape()
     val breakpoint = rememberWindowBreakpoint()
     val isCompact = breakpoint == WindowBreakpoint.COMPACT
     val isMedium = breakpoint == WindowBreakpoint.MEDIUM
@@ -125,6 +130,29 @@ fun FolderSelectionScreen(
                 }
             }
         )
+    }
+
+    if (isPhonePortrait) {
+        PhoneFolderSelectionContent(
+            uiState = uiState,
+            onSelectFolder = onSelectFolder,
+            onRefreshFolders = onRefreshFolders,
+            onOpenUpdate = onOpenUpdate,
+            onOpenImport = { showImportDialog = true },
+            onRequestLogout = { showLogoutConfirm = true }
+        )
+        return
+    }
+    if (isPhoneLandscape) {
+        PhoneLandscapeFolderContent(
+            uiState = uiState,
+            onSelectFolder = onSelectFolder,
+            onRefreshFolders = onRefreshFolders,
+            onOpenUpdate = onOpenUpdate,
+            onOpenImport = { showImportDialog = true },
+            onRequestLogout = { showLogoutConfirm = true }
+        )
+        return
     }
     val titleSize = if (isCompact) 19.sp else if (isMedium) 22.sp else 26.sp
     val mascotSize = if (isCompact) 36.dp else if (isMedium) 40.dp else 48.dp
@@ -671,7 +699,7 @@ private fun ImportPlaylistDialog(
         textContentColor = KtvColors.TextSecondary,
         title = { Text("导入分享歌单") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = linkInput,
                     onValueChange = { linkInput = it },

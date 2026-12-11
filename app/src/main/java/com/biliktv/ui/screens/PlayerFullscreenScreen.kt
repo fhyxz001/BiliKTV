@@ -3,7 +3,6 @@ package com.biliktv.ui.screens
 import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,24 +12,36 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -82,10 +93,13 @@ import androidx.media3.ui.PlayerView
 import com.biliktv.ui.KtvUiState
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
+import com.biliktv.ui.theme.rememberIsPhoneLandscape
+import com.biliktv.ui.theme.rememberIsPhonePortrait
 import com.biliktv.util.SongTitleParser
 import kotlinx.coroutines.delay
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerFullscreenScreen(
     exoPlayer: ExoPlayer,
@@ -109,6 +123,33 @@ fun PlayerFullscreenScreen(
     onRetry: () -> Unit,
     onRandomSong: () -> Unit
 ) {
+    if (rememberIsPhonePortrait()) {
+        PhonePlayerContent(
+            exoPlayer = exoPlayer,
+            uiState = uiState,
+            isPlaying = isPlaying,
+            isBuffering = isBuffering,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            onTogglePlayPause = onTogglePlayPause,
+            onSeekTo = onSeekTo,
+            onSeekBy = onSeekBy,
+            onReplay = onReplay,
+            onNextSong = onNextSong,
+            onPreviousSong = onPreviousSong,
+            onCycleLoopMode = onCycleLoopMode,
+            onSwitchQuality = onSwitchQuality,
+            onBackToHall = onBackToHall,
+            onPlayQueueIndex = onPlayQueueIndex,
+            onMoveQueueNext = onMoveQueueNext,
+            onRemoveFromQueue = onRemoveFromQueue,
+            onRetry = onRetry,
+            onRandomSong = onRandomSong
+        )
+        return
+    }
+
+    val isPhoneLandscape = rememberIsPhoneLandscape()
     var hudVisible by remember { mutableStateOf(true) }
     var showQueueDrawer by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
@@ -316,7 +357,21 @@ fun PlayerFullscreenScreen(
                             1.0f to Color.Transparent
                         )
                     )
-                    .padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = 36.dp),
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(
+                        start = if (isPhoneLandscape) 14.dp else 32.dp,
+                        end = if (isPhoneLandscape) 14.dp else 32.dp,
+                        top = if (isPhoneLandscape) 8.dp else 20.dp,
+                        bottom = if (isPhoneLandscape) 14.dp else 36.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -327,53 +382,65 @@ fun PlayerFullscreenScreen(
                         .clip(RoundedCornerShape(50))
                         .background(Color(0xC8080A10))
                         .border(0.5.dp, Color(0x28FFFFFF), RoundedCornerShape(50))
-                        .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+                        .padding(
+                            start = 8.dp,
+                            end = if (isPhoneLandscape) 12.dp else 16.dp,
+                            top = if (isPhoneLandscape) 4.dp else 6.dp,
+                            bottom = if (isPhoneLandscape) 4.dp else 6.dp
+                        )
                 ) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(KtvColors.Gold)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .padding(
+                                horizontal = if (isPhoneLandscape) 8.dp else 10.dp,
+                                vertical = if (isPhoneLandscape) 2.dp else 4.dp
+                            )
                     ) {
                         Text(
                             text = "正在演唱",
                             color = KtvColors.BgDeep,
-                            fontSize = 12.sp,
+                            fontSize = if (isPhoneLandscape) 10.sp else 12.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(if (isPhoneLandscape) 8.dp else 10.dp))
                     Text(
                         text = uiState.bannerNotification
                             ?: "《${uiState.currentEntry?.effectiveTitle.orEmpty()}》",
                         color = KtvColors.TextPrimary,
-                        fontSize = 18.sp,
+                        fontSize = if (isPhoneLandscape) 13.sp else 18.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(Modifier.width(20.dp))
+                Spacer(Modifier.width(if (isPhoneLandscape) 10.dp else 20.dp))
 
                 Row(
                     modifier = Modifier
+                        .widthIn(max = if (isPhoneLandscape) 220.dp else 420.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color(0xD9080A10))
                         .border(0.5.dp, Color(0x28FFFFFF), RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(
+                            horizontal = if (isPhoneLandscape) 10.dp else 14.dp,
+                            vertical = if (isPhoneLandscape) 5.dp else 8.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "下一首：",
                         color = KtvColors.GoldSoft,
-                        fontSize = 13.sp,
+                        fontSize = if (isPhoneLandscape) 11.sp else 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = uiState.nextEntry?.effectiveTitle ?: "已到最后一首，快去点歌台加歌",
                         color = KtvColors.TextPrimary,
-                        fontSize = 13.sp,
+                        fontSize = if (isPhoneLandscape) 11.sp else 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -424,33 +491,70 @@ fun PlayerFullscreenScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing)
+                                .padding(14.dp)
+                                .widthIn(max = 460.dp)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .focusProperties { canFocus = !showQueueDrawer && !showQualityDialog }
                     .clip(RoundedCornerShape(20.dp))
                     .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Danger, RoundedCornerShape(20.dp))
-                    .padding(28.dp),
+                    .then(
+                        if (isPhoneLandscape) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                    )
+                    .padding(if (isPhoneLandscape) 18.dp else 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("视频加载遇到问题", color = KtvColors.Danger, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "视频加载遇到问题",
+                    color = KtvColors.Danger,
+                    fontSize = if (isPhoneLandscape) 17.sp else 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(8.dp))
-                Text(uiState.playbackError, color = KtvColors.TextSecondary, fontSize = 14.sp)
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    uiState.playbackError,
+                    color = KtvColors.TextSecondary,
+                    fontSize = if (isPhoneLandscape) 12.sp else 14.sp
+                )
+                Spacer(Modifier.height(if (isPhoneLandscape) 14.dp else 20.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        if (isPhoneLandscape) 8.dp else 12.dp,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     KtvFocusableSurface(
                         onClick = onRetry,
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 18.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 10.dp
+                        )
                     ) {
                         Text("重试播放", color = KtvColors.Gold, fontWeight = FontWeight.Bold)
                     }
                     KtvFocusableSurface(
                         onClick = onNextSong,
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 18.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 10.dp
+                        )
                     ) {
                         Text("切下一首", color = KtvColors.GoldSoft, fontWeight = FontWeight.Bold)
                     }
                     KtvFocusableSurface(
                         onClick = onBackToHall,
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 18.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 10.dp
+                        )
                     ) {
                         Text("返回点歌台", color = KtvColors.TextPrimary)
                     }
@@ -463,29 +567,63 @@ fun PlayerFullscreenScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing)
+                                .padding(14.dp)
+                                .widthIn(max = 500.dp)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .focusProperties { canFocus = !showQueueDrawer && !showQualityDialog }
                     .clip(RoundedCornerShape(20.dp))
                     .background(KtvColors.Surface)
                     .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(20.dp))
-                    .padding(30.dp),
+                    .then(
+                        if (isPhoneLandscape) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                    )
+                    .padding(if (isPhoneLandscape) 18.dp else 30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("本轮点歌已全部唱完！", color = KtvColors.Gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "本轮点歌已全部唱完！",
+                    color = KtvColors.Gold,
+                    fontSize = if (isPhoneLandscape) 18.sp else 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 Spacer(Modifier.height(8.dp))
-                Text("你可以返回点歌台继续选歌，或随机来一首", color = KtvColors.TextSecondary, fontSize = 14.sp)
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "你可以返回点歌台继续选歌，或随机来一首",
+                    color = KtvColors.TextSecondary,
+                    fontSize = if (isPhoneLandscape) 12.sp else 14.sp
+                )
+                Spacer(Modifier.height(if (isPhoneLandscape) 14.dp else 20.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        if (isPhoneLandscape) 8.dp else 12.dp,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     KtvFocusableSurface(
                         onClick = onBackToHall,
                         containerColor = KtvColors.GoldMuted,
                         unfocusedBorderColor = KtvColors.BorderHighlight,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 20.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 11.dp
+                        )
                     ) {
                         Text("返回点歌台", color = KtvColors.Gold, fontWeight = FontWeight.Bold)
                     }
                     KtvFocusableSurface(
                         onClick = onRandomSong,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 20.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 11.dp
+                        )
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Shuffle, null, tint = KtvColors.GoldSoft, modifier = Modifier.size(18.dp))
@@ -495,7 +633,10 @@ fun PlayerFullscreenScreen(
                     }
                     KtvFocusableSurface(
                         onClick = onReplay,
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp)
+                        contentPadding = PaddingValues(
+                            horizontal = if (isPhoneLandscape) 14.dp else 20.dp,
+                            vertical = if (isPhoneLandscape) 8.dp else 11.dp
+                        )
                     ) {
                         Text("重唱本首", color = KtvColors.TextPrimary)
                     }
@@ -521,7 +662,21 @@ fun PlayerFullscreenScreen(
                             1.0f to Color(0xF505070C)
                         )
                     )
-                    .padding(start = 32.dp, end = 32.dp, top = 34.dp, bottom = 22.dp)
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(
+                        start = if (isPhoneLandscape) 14.dp else 32.dp,
+                        end = if (isPhoneLandscape) 14.dp else 32.dp,
+                        top = if (isPhoneLandscape) 16.dp else 34.dp,
+                        bottom = if (isPhoneLandscape) 10.dp else 22.dp
+                    )
             ) {
                 val safeDuration = durationMs.coerceAtLeast(1L)
                 val progress = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
@@ -562,66 +717,88 @@ fun PlayerFullscreenScreen(
 
                 Spacer(Modifier.height(6.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlayerHudButton(
-                            icon = Icons.Rounded.SkipPrevious,
-                            label = "上一首",
-                            onClick = { touchHud(); onPreviousSong() }
-                        )
-                        PlayerHudButton(
-                            icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            label = if (isPlaying) "暂停" else "播放",
-                            modifier = Modifier.focusRequester(playPauseFocusRequester),
-                            onClick = { touchHud(); onTogglePlayPause() }
-                        )
-                        PlayerHudButton(
-                            icon = Icons.Rounded.Replay,
-                            label = "重唱",
-                            onClick = { touchHud(); onReplay() }
-                        )
-                        PlayerHudButton(
-                            icon = Icons.Rounded.SkipNext,
-                            label = "切歌",
-                            highlight = true,
-                            onClick = { touchHud(); onNextSong() }
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlayerHudButton(
-                            icon = Icons.Rounded.Repeat,
-                            label = uiState.loopMode.label,
-                            onClick = { touchHud(); onCycleLoopMode() }
-                        )
-                        if (uiState.availableQualities.isNotEmpty()) {
-                            PlayerHudButton(
-                                icon = Icons.Rounded.HighQuality,
-                                label = currentQualityLabel,
-                                onClick = {
-                                    touchHud()
-                                    showQualityDialog = true
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .then(
+                                if (isPhoneLandscape) {
+                                    Modifier.horizontalScroll(rememberScrollState())
+                                } else {
+                                    Modifier
                                 }
                             )
+                            .widthIn(min = maxWidth),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(if (isPhoneLandscape) 6.dp else 10.dp)) {
+                            PlayerHudButton(
+                                icon = Icons.Rounded.SkipPrevious,
+                                label = "上一首",
+                                compact = isPhoneLandscape,
+                                onClick = { touchHud(); onPreviousSong() }
+                            )
+                            PlayerHudButton(
+                                icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                label = if (isPlaying) "暂停" else "播放",
+                                compact = isPhoneLandscape,
+                                modifier = Modifier.focusRequester(playPauseFocusRequester),
+                                onClick = { touchHud(); onTogglePlayPause() }
+                            )
+                            PlayerHudButton(
+                                icon = Icons.Rounded.Replay,
+                                label = "重唱",
+                                compact = isPhoneLandscape,
+                                onClick = { touchHud(); onReplay() }
+                            )
+                            PlayerHudButton(
+                                icon = Icons.Rounded.SkipNext,
+                                label = "切歌",
+                                compact = isPhoneLandscape,
+                                highlight = true,
+                                onClick = { touchHud(); onNextSong() }
+                            )
                         }
-                        PlayerHudButton(
-                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                            label = "已点 (${uiState.queue.size})",
-                            onClick = {
-                                touchHud()
-                                showQueueDrawer = true
+
+                        if (isPhoneLandscape) {
+                            Spacer(Modifier.width(12.dp))
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(if (isPhoneLandscape) 6.dp else 10.dp)) {
+                            PlayerHudButton(
+                                icon = Icons.Rounded.Repeat,
+                                label = uiState.loopMode.label,
+                                compact = isPhoneLandscape,
+                                onClick = { touchHud(); onCycleLoopMode() }
+                            )
+                            if (uiState.availableQualities.isNotEmpty()) {
+                                PlayerHudButton(
+                                    icon = Icons.Rounded.HighQuality,
+                                    label = currentQualityLabel,
+                                    compact = isPhoneLandscape,
+                                    onClick = {
+                                        touchHud()
+                                        showQualityDialog = true
+                                    }
+                                )
                             }
-                        )
-                        PlayerHudButton(
-                            icon = Icons.Rounded.LibraryMusic,
-                            label = "点歌台",
-                            highlight = true,
-                            onClick = onBackToHall
-                        )
+                            PlayerHudButton(
+                                icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                label = "已点 (${uiState.queue.size})",
+                                compact = isPhoneLandscape,
+                                onClick = {
+                                    touchHud()
+                                    showQueueDrawer = true
+                                }
+                            )
+                            PlayerHudButton(
+                                icon = Icons.Rounded.LibraryMusic,
+                                label = "点歌台",
+                                compact = isPhoneLandscape,
+                                highlight = true,
+                                onClick = onBackToHall
+                            )
+                        }
                     }
                 }
             }
@@ -683,12 +860,21 @@ fun PlayerFullscreenScreen(
 
             Column(
                 modifier = Modifier
-                    .width(440.dp)
+                    .width(if (isPhoneLandscape) 330.dp else 440.dp)
                     .fillMaxHeight()
                     .background(Color(0xF70A0D14))
                     .border(0.5.dp, Color(0x2EFFFFFF))
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .padding(22.dp)
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(if (isPhoneLandscape) 14.dp else 22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -698,7 +884,7 @@ fun PlayerFullscreenScreen(
                     Text(
                         text = "已点歌单 (${uiState.queue.size})",
                         color = KtvColors.GoldSoft,
-                        fontSize = 20.sp,
+                        fontSize = if (isPhoneLandscape) 17.sp else 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     KtvFocusableSurface(
@@ -831,17 +1017,28 @@ fun PlayerFullscreenScreen(
                     .background(Color(0x99000000))
                     .pointerInput(Unit) {
                         detectTapGestures { showQualityDialog = false }
-                    },
+                    }
+                    .then(
+                        if (isPhoneLandscape) {
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing)
+                                .padding(14.dp)
+                        } else {
+                            Modifier
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     modifier = Modifier
-                        .width(340.dp)
+                        .fillMaxWidth()
+                        .widthIn(max = 340.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(KtvColors.BgStage)
                         .border(1.5.dp, KtvColors.Gold, RoundedCornerShape(18.dp))
                         .pointerInput(Unit) { detectTapGestures { } }
-                        .padding(20.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (isPhoneLandscape) 14.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("选择清晰度", color = KtvColors.Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -902,6 +1099,7 @@ private fun PlayerHudButton(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     highlight: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -911,7 +1109,11 @@ private fun PlayerHudButton(
         containerColor = if (highlight) Color(0xEB231E13) else Color(0xEB121620),
         focusedContainerColor = if (highlight) Color(0xF5302718) else Color(0xF5212736),
         unfocusedBorderColor = if (highlight) KtvColors.BorderHighlight else Color(0x38FFFFFF),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        contentPadding = if (compact) {
+            PaddingValues(horizontal = 9.dp, vertical = 7.dp)
+        } else {
+            PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+        },
         modifier = modifier
     ) { isFocused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -919,14 +1121,15 @@ private fun PlayerHudButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = if (isFocused || highlight) KtvColors.GoldSoft else KtvColors.TextPrimary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(if (compact) 15.dp else 18.dp)
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
             Text(
                 text = label,
                 color = if (isFocused || highlight) KtvColors.GoldSoft else KtvColors.TextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = if (compact) 11.sp else 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
         }
     }

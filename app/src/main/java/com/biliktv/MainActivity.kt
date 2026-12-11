@@ -1,21 +1,30 @@
 package com.biliktv
 
+import android.app.Activity
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,18 +43,31 @@ import com.biliktv.ui.theme.AnimeStageBackdrop
 import com.biliktv.ui.theme.BiliKtvTheme
 import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
+import com.biliktv.ui.theme.isTvDevice
+import com.biliktv.ui.theme.rememberIsPhonePortrait
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Immersive TV fullscreen
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (isTvDevice()) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            @Suppress("DEPRECATION")
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            @Suppress("DEPRECATION")
+            window.statusBarColor = AndroidColor.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = AndroidColor.TRANSPARENT
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
 
         setContent {
             BiliKtvTheme {
@@ -60,11 +82,29 @@ private fun BiliKtvApp(
     onExitApp: () -> Unit,
     viewModel: KtvViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val isTv = remember(context) { context.isTvDevice() }
+    val isPhonePortrait = rememberIsPhonePortrait()
     val uiState by viewModel.uiState.collectAsState()
     val isPlaying by viewModel.playerController.isPlaying.collectAsState()
     val isBuffering by viewModel.playerController.isBuffering.collectAsState()
     val positionMs by viewModel.playerController.positionMs.collectAsState()
     val durationMs by viewModel.playerController.durationMs.collectAsState()
+
+    val hideSystemBars = isTv || (uiState.screen == AppScreen.PLAYER_FULLSCREEN && !isPhonePortrait)
+    SideEffect {
+        val window = (context as? Activity)?.window ?: return@SideEffect
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
+        if (hideSystemBars) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     BackHandler {
         when {
@@ -90,7 +130,12 @@ private fun BiliKtvApp(
                 scrimRightAlpha = 0.72f
             ) {
                 Column(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .then(
+                            if (isPhonePortrait) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                            else Modifier
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     BiliTvMascotIcon(size = 82.dp)

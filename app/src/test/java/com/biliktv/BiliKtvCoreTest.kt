@@ -2,10 +2,13 @@ package com.biliktv
 
 import com.biliktv.data.api.WbiSigner
 import com.biliktv.data.model.VideoPart
+import com.biliktv.ui.theme.shouldUsePhoneLandscapeLayout
+import com.biliktv.ui.theme.shouldUsePhonePortraitLayout
 import com.biliktv.util.PinyinSearch
 import com.biliktv.util.SmartPartFilter
 import com.biliktv.util.SongTitleParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -85,5 +88,113 @@ class BiliKtvCoreTest {
             VideoPart(cid = 31L, page = 2, partTitle = "和声伴奏", durationSec = 200)
         )
         assertEquals(2, SmartPartFilter.filter(onlyOffVocal).size)
+    }
+
+    @Test
+    fun testPhonePortraitDetection() {
+        // Small portrait phone (< 600dp, non-TV) -> enabled
+        assertTrue(
+            shouldUsePhonePortraitLayout(
+                isTv = false,
+                isPortraitOrientation = true,
+                isLandscapeOrientation = false,
+                screenWidthDp = 393,
+                screenHeightDp = 851
+            )
+        )
+        // Phone rotated to landscape -> disabled
+        assertFalse(
+            shouldUsePhonePortraitLayout(
+                isTv = false,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 851,
+                screenHeightDp = 393
+            )
+        )
+        // Portrait tablet (>= 600dp) -> disabled
+        assertFalse(
+            shouldUsePhonePortraitLayout(
+                isTv = false,
+                isPortraitOrientation = true,
+                isLandscapeOrientation = false,
+                screenWidthDp = 768,
+                screenHeightDp = 1024
+            )
+        )
+        // TV / TV box even with quirky small dp -> always disabled
+        assertFalse(
+            shouldUsePhonePortraitLayout(
+                isTv = true,
+                isPortraitOrientation = true,
+                isLandscapeOrientation = false,
+                screenWidthDp = 480,
+                screenHeightDp = 720
+            )
+        )
+    }
+
+    @Test
+    fun testPhoneLandscapeDetection() {
+        // Narrow landscape phone (640x360dp, non-TV) -> enabled
+        assertTrue(
+            shouldUsePhoneLandscapeLayout(
+                isTv = false,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 640,
+                screenHeightDp = 360
+            )
+        )
+        // Standard modern landscape phone (851x393dp, non-TV) -> enabled
+        assertTrue(
+            shouldUsePhoneLandscapeLayout(
+                isTv = false,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 851,
+                screenHeightDp = 393
+            )
+        )
+        // Tall-aspect landscape phone (915x412dp, non-TV) -> enabled
+        assertTrue(
+            shouldUsePhoneLandscapeLayout(
+                isTv = false,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 915,
+                screenHeightDp = 412
+            )
+        )
+        // Phone rotated back to portrait -> disabled
+        assertFalse(
+            shouldUsePhoneLandscapeLayout(
+                isTv = false,
+                isPortraitOrientation = true,
+                isLandscapeOrientation = false,
+                screenWidthDp = 393,
+                screenHeightDp = 851
+            )
+        )
+        // Landscape tablet (height >= 500dp) -> disabled
+        assertFalse(
+            shouldUsePhoneLandscapeLayout(
+                isTv = false,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 1024,
+                screenHeightDp = 768
+            )
+        )
+        // TV / TV box even with compact landscape height -> always disabled
+        assertFalse(
+            shouldUsePhoneLandscapeLayout(
+                isTv = true,
+                isPortraitOrientation = false,
+                isLandscapeOrientation = true,
+                screenWidthDp = 960,
+                screenHeightDp = 480
+            )
+        )
     }
 }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,8 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -45,6 +50,7 @@ import com.biliktv.ui.UpdateDialogState
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UpdateDialog(
     state: UpdateDialogState,
@@ -61,11 +67,13 @@ fun UpdateDialog(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .width(520.dp)
+                .fillMaxWidth()
+                .widthIn(max = 520.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(KtvColors.Surface)
                 .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
-                .padding(22.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
         ) {
             // Header
             Row(
@@ -313,11 +321,11 @@ fun UpdateDialog(
 
             Spacer(Modifier.height(18.dp))
 
-            // Action Buttons
-            Row(
+            // Action Buttons (wraps cleanly on narrow portrait phones)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 KtvFocusableSurface(
                     onClick = onCheckLatest,
@@ -343,7 +351,6 @@ fun UpdateDialog(
                 }
 
                 if (state.latestInfo != null && !state.isDownloading) {
-                    Spacer(Modifier.width(10.dp))
                     KtvFocusableSurface(
                         onClick = onDownloadAndInstall,
                         shape = RoundedCornerShape(10.dp),
@@ -370,7 +377,6 @@ fun UpdateDialog(
                 }
 
                 if (!state.downloadedApkPath.isNullOrBlank() && !state.isDownloading) {
-                    Spacer(Modifier.width(10.dp))
                     KtvFocusableSurface(
                         onClick = onInstallDownloaded,
                         shape = RoundedCornerShape(10.dp),
@@ -385,8 +391,6 @@ fun UpdateDialog(
                         )
                     }
                 }
-
-                Spacer(Modifier.width(10.dp))
 
                 KtvFocusableSurface(
                     onClick = onDismiss,

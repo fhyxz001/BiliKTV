@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +25,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,6 +82,8 @@ import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
 import com.biliktv.ui.theme.WindowBreakpoint
 import com.biliktv.ui.theme.isTvDevice
+import com.biliktv.ui.theme.rememberIsPhoneLandscape
+import com.biliktv.ui.theme.rememberIsPhonePortrait
 import com.biliktv.ui.theme.rememberWindowBreakpoint
 
 private object LoginPalette {
@@ -121,12 +126,14 @@ fun LoginScreen(
 ) {
     val context = LocalContext.current
     val breakpoint = rememberWindowBreakpoint()
+    val isPhonePortrait = rememberIsPhonePortrait()
+    val isPhoneLandscape = rememberIsPhoneLandscape()
     val isTv = remember(context) { context.isTvDevice() }
     val appVersion = remember(context) {
         readInstalledVersionName(context, fallback = uiState.updateDialog.currentVersion)
     }
 
-    if (breakpoint == WindowBreakpoint.COMPACT) {
+    if (isPhonePortrait || breakpoint == WindowBreakpoint.COMPACT) {
         CompactLoginLayout(
             uiState = uiState,
             appVersion = appVersion,
@@ -138,6 +145,7 @@ fun LoginScreen(
             uiState = uiState,
             isMedium = breakpoint == WindowBreakpoint.MEDIUM,
             isTv = isTv,
+            isPhoneLandscape = isPhoneLandscape,
             appVersion = appVersion,
             onRefreshQr = onRefreshQr,
             onOpenUpdate = onOpenUpdate
@@ -181,8 +189,9 @@ private fun CompactLoginLayout(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = 22.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -241,6 +250,7 @@ private fun WideLoginLayout(
     uiState: KtvUiState,
     isMedium: Boolean,
     isTv: Boolean,
+    isPhoneLandscape: Boolean,
     appVersion: String,
     onRefreshQr: () -> Unit,
     onOpenUpdate: () -> Unit
@@ -371,6 +381,10 @@ private fun WideLoginLayout(
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (isPhoneLandscape) Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    else Modifier
+                )
                 .padding(horizontal = hPad, vertical = vPad),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -378,6 +392,8 @@ private fun WideLoginLayout(
             LeftEditorialColumn(
                 appVersion = appVersion,
                 compact = isTightLayout,
+                showTvBadge = isTv,
+                scrollable = isCompactHeight || isPhoneLandscape,
                 onOpenUpdate = onOpenUpdate,
                 modifier = Modifier
                     .width(editorialWidth)
@@ -415,11 +431,15 @@ private fun WideLoginLayout(
 private fun LeftEditorialColumn(
     appVersion: String,
     compact: Boolean,
+    showTvBadge: Boolean,
+    scrollable: Boolean,
     onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        ),
         horizontalAlignment = Alignment.Start
     ) {
         // Top brand lockup
@@ -442,21 +462,23 @@ private fun LeftEditorialColumn(
                         color = KtvColors.TextPrimary,
                         letterSpacing = 0.3.sp
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0x22D4AF37))
-                            .border(0.5.dp, Color(0x55D4AF37), RoundedCornerShape(50))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "TV",
-                            color = KtvColors.GoldSoft,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
-                        )
+                    if (showTvBadge) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x22D4AF37))
+                                .border(0.5.dp, Color(0x55D4AF37), RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "TV",
+                                color = KtvColors.GoldSoft,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(2.dp))
@@ -468,7 +490,11 @@ private fun LeftEditorialColumn(
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        if (scrollable) {
+            Spacer(Modifier.height(14.dp))
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
 
         // Lower-left hero title & subtitle
         Box(
