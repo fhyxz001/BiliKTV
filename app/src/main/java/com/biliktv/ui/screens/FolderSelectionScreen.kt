@@ -87,8 +87,8 @@ fun FolderSelectionScreen(
         WindowBreakpoint.MEDIUM -> 2
         WindowBreakpoint.EXPANDED -> 3
     }
-    val horizontalPad = if (isCompact) 16.dp else if (isMedium) 24.dp else 42.dp
-    val verticalPad = if (isCompact) 14.dp else if (isMedium) 18.dp else 28.dp
+    val horizontalPad = if (isCompact) 16.dp else if (isMedium) 24.dp else 52.dp
+    val verticalPad = if (isCompact) 14.dp else if (isMedium) 18.dp else 34.dp
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
 
@@ -192,7 +192,7 @@ fun FolderSelectionScreen(
                 }
             }
 
-            Spacer(Modifier.height(if (isCompact) 12.dp else 18.dp))
+            Spacer(Modifier.height(if (isCompact) 14.dp else 24.dp))
 
             if (!uiState.isLoadingFolders && uiState.folders.isNotEmpty()) {
                 Row(
@@ -200,19 +200,33 @@ fun FolderSelectionScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(if (isCompact) 14.dp else 18.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(KtvColors.Gold)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "选择点歌曲库",
+                            color = KtvColors.TextPrimary,
+                            fontSize = if (isCompact) 15.sp else 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
-                        text = "选择点歌曲库",
-                        color = KtvColors.GoldSoft,
-                        fontSize = if (isCompact) 14.sp else 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "共 ${uiState.folders.size} 个收藏夹与合集",
+                        text = if (isCompact) {
+                            "共 ${uiState.folders.size} 个曲库"
+                        } else {
+                            "共 ${uiState.folders.size} 个收藏夹与合集 · 按确定键进入"
+                        },
                         color = KtvColors.TextMuted,
-                        fontSize = 12.sp
+                        fontSize = if (isCompact) 12.sp else 13.sp
                     )
                 }
-                Spacer(Modifier.height(if (isCompact) 10.dp else 12.dp))
+                Spacer(Modifier.height(if (isCompact) 10.dp else 18.dp))
             }
 
             // Content
@@ -249,9 +263,9 @@ fun FolderSelectionScreen(
                     else -> {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(gridColumns),
-                            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 18.dp),
-                            contentPadding = PaddingValues(bottom = 16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompact) 10.dp else 20.dp),
+                            contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
                             items(
                                 items = uiState.folders.sortedByDescending {
@@ -403,16 +417,19 @@ private fun FolderCard(
     compact: Boolean,
     onClick: () -> Unit
 ) {
-    val cardHeight = if (compact) 112.dp else 136.dp
-    val coverWidth = if (compact) 104.dp else 126.dp
-    val coverHeight = if (compact) 84.dp else 106.dp
+    val cardHeight = if (compact) 112.dp else 162.dp
+    val coverWidth = if (compact) 104.dp else 156.dp
+    val coverHeight = if (compact) 84.dp else 130.dp
 
     KtvFocusableSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
+        containerColor = KtvColors.Surface,
+        focusedContainerColor = KtvColors.SurfaceFocused,
         selected = isLastSelected,
-        focusedScale = 1.035f,
-        contentPadding = PaddingValues(if (compact) 10.dp else 14.dp),
+        selectedBorderColor = KtvColors.BorderHighlight,
+        focusedScale = 1.03f,
+        contentPadding = PaddingValues(if (compact) 10.dp else 16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .height(cardHeight)
@@ -426,18 +443,19 @@ private fun FolderCard(
                     .width(coverWidth)
                     .height(coverHeight)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(KtvColors.BgStage),
+                    .background(KtvColors.BgDeep)
+                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 val covers = folder.previewCovers
                 if (covers.size >= 2) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(1.5.dp)
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             AsyncImage(
                                 model = covers[0],
@@ -455,7 +473,7 @@ private fun FolderCard(
                         if (covers.size >= 3) {
                             Row(
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 AsyncImage(
                                     model = covers[2],
@@ -496,78 +514,98 @@ private fun FolderCard(
                         modifier = Modifier.size(44.dp)
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(KtvColors.OverlayDark)
-                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "${folder.mediaCount} 首",
-                        color = KtvColors.GoldSoft,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
             }
 
-            Spacer(Modifier.width(if (compact) 10.dp else 14.dp))
+            Spacer(Modifier.width(if (compact) 12.dp else 16.dp))
 
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(vertical = if (compact) 2.dp else 4.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = folder.title,
-                    color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
-                    fontSize = if (compact) 15.sp else 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val sourceLabel = when {
-                        folder.sourceType == FolderSourceType.SEASON -> "订阅合集"
-                        folder.isCollected -> "收藏合集"
-                        else -> "我的收藏"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(KtvColors.SurfaceElevated)
-                            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                Column {
+                    Text(
+                        text = folder.title,
+                        color = if (isFocused) KtvColors.GoldSoft else KtvColors.TextPrimary,
+                        fontSize = if (compact) 15.sp else 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = sourceLabel,
-                            color = KtvColors.TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    if (isLastSelected) {
+                        val sourceLabel = when {
+                            folder.sourceType == FolderSourceType.SEASON -> "订阅合集"
+                            folder.isCollected -> "收藏合集"
+                            else -> "我的收藏"
+                        }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(KtvColors.GoldMuted)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(KtvColors.SurfaceElevated)
+                                .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = "上次使用",
-                                color = KtvColors.Gold,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                text = sourceLabel,
+                                color = KtvColors.TextSecondary,
+                                fontSize = if (compact) 10.sp else 11.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
+                        if (isLastSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(KtvColors.GoldMuted)
+                                    .border(0.5.dp, KtvColors.BorderHighlight, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "上次使用",
+                                    color = KtvColors.GoldSoft,
+                                    fontSize = if (compact) 10.sp else 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.LibraryMusic,
+                            contentDescription = null,
+                            tint = if (isFocused) KtvColors.Gold else KtvColors.TextMuted,
+                            modifier = Modifier.size(if (compact) 13.dp else 15.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = "${folder.mediaCount} 首曲目",
+                            color = if (isFocused) KtvColors.GoldSoft else KtvColors.TextSecondary,
+                            fontSize = if (compact) 12.sp else 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
+
+                    if (!compact && isFocused) {
+                        Text(
+                            text = "进入 →",
+                            color = KtvColors.Gold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

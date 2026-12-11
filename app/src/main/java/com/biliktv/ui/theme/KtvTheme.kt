@@ -41,37 +41,37 @@ import com.biliktv.R
  * and a single restrained warm accent (Vinyl Gold #D4AF37).
  */
 object KtvColors {
-    val BgDeep = Color(0xFF0E0E10)
-    val BgStage = Color(0xFF141417)
-    val Surface = Color(0xFF18181B)
-    val SurfaceElevated = Color(0xFF222226)
-    val SurfaceFocused = Color(0xFF2A2A30)
-    val Hairline = Color(0xFF27272A)
+    val BgDeep = Color(0xFF07090E)
+    val BgStage = Color(0xFF0E1118)
+    val Surface = Color(0xFF141821)
+    val SurfaceElevated = Color(0xFF1C212D)
+    val SurfaceFocused = Color(0xFF252B3B)
+    val Hairline = Color(0x1FFFFFFF)
 
-    // Single restrained warm accent: Vinyl Gold
-    val Gold = Color(0xFFD4AF37)
-    val GoldSoft = Color(0xFFE5C76B)
-    val GoldMuted = Color(0x33D4AF37)
-    val BorderHighlight = Color(0x66D4AF37)
+    // Single restrained warm accent: Champagne / Vinyl Gold
+    val Gold = Color(0xFFE2BE53)
+    val GoldSoft = Color(0xFFF0D47A)
+    val GoldMuted = Color(0x24E2BE53)
+    val BorderHighlight = Color(0x66E2BE53)
 
     // Semantic aliases mapped to the restrained Dark Theater palette
     val BiliPink = Gold
     val BiliPinkLight = GoldSoft
     val BiliPinkDeep = Color(0xFFB5922A)
-    val BiliBlue = Color(0xFFA1A1AA)
-    val SakuraTint = Color(0xFF27272A)
+    val BiliBlue = Color(0xFF9CA3B8)
+    val SakuraTint = Color(0xFF1E2330)
     val Amber = Gold
     val NeonPink = Gold
-    val NeonCyan = Color(0xFFA1A1AA)
+    val NeonCyan = Color(0xFF9CA3B8)
 
-    val TextPrimary = Color(0xFFF4F4F5)
-    val TextSecondary = Color(0xFFA1A1AA)
-    val TextMuted = Color(0xFF71717A)
+    val TextPrimary = Color(0xFFF4F5F7)
+    val TextSecondary = Color(0xFFA3AAB8)
+    val TextMuted = Color(0xFF707789)
     val Success = Color(0xFF4ADE80)
     val SuccessMuted = Color(0x284ADE80)
     val Danger = Color(0xFFEF4444)
-    val OverlayDark = Color(0xE60E0E10)
-    val SurfaceGlass = Color(0xD9141417)
+    val OverlayDark = Color(0xEB07090E)
+    val SurfaceGlass = Color(0xE00C0F17)
 }
 
 val KtvStageBackgroundBrush = Brush.verticalGradient(
@@ -103,7 +103,7 @@ fun BiliKtvTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Matte dark theater backdrop without neon gradients or decorative imagery.
+ * Matte dark theater backdrop using smooth linear gradients to prevent radial color banding on large TV panels.
  */
 @Composable
 fun TheaterBackdrop(
@@ -113,15 +113,18 @@ fun TheaterBackdrop(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(KtvColors.BgDeep)
             .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        Color(0x16D4AF37),
-                        Color(0x0A1F1F25),
-                        Color.Transparent
-                    ),
-                    radius = 1400f
+                Brush.verticalGradient(
+                    0.0f to Color(0xFF0B0E17),
+                    0.45f to KtvColors.BgDeep,
+                    1.0f to Color(0xFF05070B)
+                )
+            )
+            .background(
+                Brush.horizontalGradient(
+                    0.0f to Color(0x141A2744),
+                    0.5f to Color.Transparent,
+                    1.0f to Color(0x0EE2BE53)
                 )
             )
     ) {
@@ -139,6 +142,55 @@ fun AnimeStageBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     TheaterBackdrop(modifier = modifier, content = content)
+}
+
+/**
+ * Full-bleed atmospheric artwork backdrop for the song selection hall with protective scrims
+ * so the 75-inch TV sidebar, headers, and song cards remain crisp and glare-free.
+ */
+@Composable
+fun KtvImageStageBackdrop(
+    @DrawableRes backgroundResId: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(KtvColors.BgDeep)
+    ) {
+        Image(
+            painter = painterResource(id = backgroundResId),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0.0f to Color(0xE607090E),
+                        0.24f to Color(0xB807090E),
+                        0.56f to Color(0x5207090E),
+                        1.0f to Color(0x7807090E)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color(0xCC07090E),
+                        0.16f to Color(0x1F07090E),
+                        0.78f to Color(0x3D07090E),
+                        1.0f to Color(0xE007090E)
+                    )
+                )
+        )
+        content()
+    }
 }
 
 /**

@@ -6,6 +6,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -16,6 +18,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -103,7 +107,7 @@ import com.biliktv.ui.MultiPartDialogState
 import com.biliktv.ui.theme.BiliTvMascotIcon
 import com.biliktv.ui.theme.KtvColors
 import com.biliktv.ui.theme.KtvFocusableSurface
-import com.biliktv.ui.theme.TheaterBackdrop
+import com.biliktv.ui.theme.KtvImageStageBackdrop
 import com.biliktv.ui.theme.WindowBreakpoint
 import com.biliktv.ui.theme.rememberWindowBreakpoint
 import com.biliktv.util.SongTitleParser
@@ -147,11 +151,10 @@ fun KtvHallScreen(
     val isMedium = breakpoint == WindowBreakpoint.MEDIUM
     val isTv = LocalContext.current.isTvDevice()
     // Leave a generous title-safe margin on televisions; overscan can otherwise clip controls.
-    val outerHPad = if (isTv) 40.dp else if (isCompact) 12.dp else if (isMedium) 16.dp else 24.dp
+    val outerHPad = if (isTv) 44.dp else if (isCompact) 12.dp else if (isMedium) 16.dp else 24.dp
     val outerVPad = if (isTv) 26.dp else if (isCompact) 10.dp else if (isMedium) 12.dp else 16.dp
-    val allSongsColumns = if (isTv) 4 else if (isCompact) 2 else if (isMedium) 2 else 3
-    val detailColumns = if (isTv) 3 else if (isCompact) 1 else 2
-    val pinyinRailWidth = if (isTv) 330.dp else if (isCompact) 218.dp else if (isMedium) 240.dp else 305.dp
+    val allSongsColumns = if (isTv) 3 else if (isCompact) 2 else if (isMedium) 2 else 3
+    val pinyinRailWidth = if (isTv) 316.dp else if (isCompact) 218.dp else if (isMedium) 240.dp else 300.dp
 
     val queuedBvidCounts = remember(uiState.queue) {
         uiState.queue.groupingBy { it.song.bvid }.eachCount()
@@ -194,203 +197,221 @@ fun KtvHallScreen(
         }
     }
 
-    TheaterBackdrop {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = outerHPad, vertical = outerVPad)
-        ) {
-            // 1. Classic KTV Top Status Bar
-            HallTopBar(
-                uiState = uiState,
-                compact = isCompact,
-                clickPlaysImmediately = clickPlaysImmediately,
-                onToggleClickMode = { clickPlaysImmediately = !clickPlaysImmediately },
-                onSwitchFolder = onSwitchFolder,
-                onOpenQueue = { onSelectSection(HallSection.QUEUE_LIST) },
-                onOpenFullscreen = onOpenFullscreen,
-                onOpenUpdate = onOpenUpdate,
-                onSharePlaylist = { showShareDialog = true }
-            )
+    KtvImageStageBackdrop(backgroundResId = R.drawable.bg_anime_ktv_stage) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val screenW = maxWidth
+            val pinyinColumns = when {
+                isCompact -> 1
+                isMedium -> 2
+                isTv -> if (screenW >= 1220.dp) 3 else 2
+                else -> 2
+            }
+            val artistColumns = when {
+                isCompact -> 1
+                isMedium -> 2
+                isTv -> if (screenW >= 1060.dp) 3 else 2
+                else -> 2
+            }
 
-            Spacer(Modifier.height(if (isTv) 20.dp else 14.dp))
-
-            // 2. Main Area: Left KTV Navigation Rail + Right Song Stage
-            Row(
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .padding(horizontal = outerHPad, vertical = outerVPad)
             ) {
-                HallLeftRail(
+                // 1. Classic KTV Top Status Bar
+                HallTopBar(
                     uiState = uiState,
                     compact = isCompact,
-                    onSelectSection = onSelectSection,
-                    onRandomSong = onRandomSong,
-                    onPlayAllFiltered = { onPlayAllFiltered(filteredSongs) },
-                    onReloadFolder = onReloadFolder,
+                    clickPlaysImmediately = clickPlaysImmediately,
+                    onToggleClickMode = { clickPlaysImmediately = !clickPlaysImmediately },
+                    onSwitchFolder = onSwitchFolder,
+                    onOpenQueue = { onSelectSection(HallSection.QUEUE_LIST) },
+                    onOpenFullscreen = onOpenFullscreen,
+                    onOpenUpdate = onOpenUpdate,
                     onSharePlaylist = { showShareDialog = true }
                 )
 
-                Spacer(Modifier.width(if (isCompact) 10.dp else 18.dp))
+                Spacer(Modifier.height(if (isTv) 18.dp else 14.dp))
 
-                Box(
+                // 2. Main Area: Left KTV Navigation Rail + Right Song Stage
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(if (isTv) 22.dp else 14.dp))
-                        .background(KtvColors.BgStage)
-                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(if (isTv) 22.dp else 14.dp))
-                        .padding(if (isTv) 24.dp else 16.dp)
+                        .fillMaxWidth()
                 ) {
-                    when {
-                        uiState.songs.isEmpty() && uiState.isLoadingSongs -> {
-                            Column(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                CircularProgressIndicator(color = KtvColors.Gold)
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    text = "正在加载收藏夹曲库...",
-                                    color = KtvColors.TextSecondary,
-                                    fontSize = 16.sp
+                    HallLeftRail(
+                        uiState = uiState,
+                        compact = isCompact,
+                        onSelectSection = onSelectSection,
+                        onRandomSong = onRandomSong,
+                        onPlayAllFiltered = { onPlayAllFiltered(filteredSongs) },
+                        onReloadFolder = onReloadFolder,
+                        onSharePlaylist = { showShareDialog = true }
+                    )
+
+                    Spacer(Modifier.width(if (isCompact) 10.dp else 16.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(if (isTv) 20.dp else 14.dp))
+                            .background(Color(0x5C080B12))
+                            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(if (isTv) 20.dp else 14.dp))
+                            .padding(if (isTv) 22.dp else 16.dp)
+                    ) {
+                        when {
+                            uiState.songs.isEmpty() && uiState.isLoadingSongs -> {
+                                Column(
+                                    modifier = Modifier.align(Alignment.Center),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    CircularProgressIndicator(color = KtvColors.Gold)
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        text = "正在加载收藏夹曲库...",
+                                        color = KtvColors.TextSecondary,
+                                        fontSize = 16.sp
+                                    )
+                                }
+                            }
+
+                            uiState.songs.isEmpty() && !uiState.songsError.isNullOrBlank() -> {
+                                Column(
+                                    modifier = Modifier.align(Alignment.Center),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(uiState.songsError, color = KtvColors.Danger, fontSize = 17.sp)
+                                    Spacer(Modifier.height(14.dp))
+                                    KtvFocusableSurface(
+                                        onClick = onReloadFolder,
+                                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                                    ) {
+                                        Text("重新加载", color = KtvColors.Gold, fontSize = 15.sp)
+                                    }
+                                }
+                            }
+
+                            uiState.hallSection == HallSection.QUEUE_LIST -> {
+                                QueueManagerView(
+                                    uiState = uiState,
+                                    onPlayQueueIndex = onPlayQueueIndex,
+                                    onMoveQueueNext = onMoveQueueNext,
+                                    onRemoveFromQueue = onRemoveFromQueue,
+                                    onClearQueue = onClearQueue,
+                                    onCycleLoopMode = onCycleLoopMode
+                                )
+                            }
+
+                            uiState.hallSection == HallSection.PINYIN_SEARCH -> {
+                                PinyinSearchView(
+                                    query = uiState.pinyinQuery,
+                                    songs = filteredSongs,
+                                    railWidth = pinyinRailWidth,
+                                    songColumns = pinyinColumns,
+                                    queuedBvidCounts = queuedBvidCounts,
+                                    clickPlaysImmediately = clickPlaysImmediately,
+                                    onAppendChar = onAppendPinyin,
+                                    onBackspace = onBackspacePinyin,
+                                    onClear = onClearPinyin,
+                                    onSongClick = { song ->
+                                        if (clickPlaysImmediately && song.pageCount <= 1) {
+                                            onPlayNow(song, null)
+                                        } else {
+                                            onSongClick(song, true)
+                                        }
+                                    },
+                                    onSongLongClick = { song -> actionMenuSong = song }
+                                )
+                            }
+
+                            uiState.hallSection == HallSection.ARTIST_FILTER -> {
+                                ArtistFilterView(
+                                    artists = artistGroups,
+                                    selectedArtist = uiState.selectedArtist,
+                                    songs = filteredSongs,
+                                    songColumns = artistColumns,
+                                    queuedBvidCounts = queuedBvidCounts,
+                                    clickPlaysImmediately = clickPlaysImmediately,
+                                    onSelectArtist = onSelectArtist,
+                                    onSongClick = { song ->
+                                        if (clickPlaysImmediately && song.pageCount <= 1) {
+                                            onPlayNow(song, null)
+                                        } else {
+                                            onSongClick(song, true)
+                                        }
+                                    },
+                                    onSongLongClick = { song -> actionMenuSong = song }
+                                )
+                            }
+
+                            else -> {
+                                SongGridView(
+                                    headerTitle = if (isCompact) "" else "全部金曲 · ${filteredSongs.size} 首",
+                                    headerHint = if (isCompact) "" else if (clickPlaysImmediately) "点击立即开唱 · 长按更多操作" else "点击加入歌单 · 长按更多操作",
+                                    songs = filteredSongs,
+                                    columns = allSongsColumns,
+                                    queuedBvidCounts = queuedBvidCounts,
+                                    onSongClick = { song ->
+                                        if (clickPlaysImmediately && song.pageCount <= 1) {
+                                            onPlayNow(song, null)
+                                        } else {
+                                            onSongClick(song, true)
+                                        }
+                                    },
+                                    onSongLongClick = { song -> actionMenuSong = song }
                                 )
                             }
                         }
-
-                        uiState.songs.isEmpty() && !uiState.songsError.isNullOrBlank() -> {
-                            Column(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(uiState.songsError, color = KtvColors.Danger, fontSize = 17.sp)
-                                Spacer(Modifier.height(14.dp))
-                                KtvFocusableSurface(
-                                    onClick = onReloadFolder,
-                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
-                                ) {
-                                    Text("重新加载", color = KtvColors.Gold, fontSize = 15.sp)
-                                }
-                            }
-                        }
-
-                        uiState.hallSection == HallSection.QUEUE_LIST -> {
-                            QueueManagerView(
-                                uiState = uiState,
-                                onPlayQueueIndex = onPlayQueueIndex,
-                                onMoveQueueNext = onMoveQueueNext,
-                                onRemoveFromQueue = onRemoveFromQueue,
-                                onClearQueue = onClearQueue,
-                                onCycleLoopMode = onCycleLoopMode
-                            )
-                        }
-
-                        uiState.hallSection == HallSection.PINYIN_SEARCH -> {
-                            PinyinSearchView(
-                                query = uiState.pinyinQuery,
-                                songs = filteredSongs,
-                                railWidth = pinyinRailWidth,
-                                songColumns = detailColumns,
-                                queuedBvidCounts = queuedBvidCounts,
-                                clickPlaysImmediately = clickPlaysImmediately,
-                                onAppendChar = onAppendPinyin,
-                                onBackspace = onBackspacePinyin,
-                                onClear = onClearPinyin,
-                                onSongClick = { song ->
-                                    if (clickPlaysImmediately && song.pageCount <= 1) {
-                                        onPlayNow(song, null)
-                                    } else {
-                                        onSongClick(song, true)
-                                    }
-                                },
-                                onSongLongClick = { song -> actionMenuSong = song }
-                            )
-                        }
-
-                        uiState.hallSection == HallSection.ARTIST_FILTER -> {
-                            ArtistFilterView(
-                                artists = artistGroups,
-                                selectedArtist = uiState.selectedArtist,
-                                songs = filteredSongs,
-                                songColumns = detailColumns,
-                                queuedBvidCounts = queuedBvidCounts,
-                                clickPlaysImmediately = clickPlaysImmediately,
-                                onSelectArtist = onSelectArtist,
-                                onSongClick = { song ->
-                                    if (clickPlaysImmediately && song.pageCount <= 1) {
-                                        onPlayNow(song, null)
-                                    } else {
-                                        onSongClick(song, true)
-                                    }
-                                },
-                                onSongLongClick = { song -> actionMenuSong = song }
-                            )
-                        }
-
-                        else -> {
-                            SongGridView(
-                                headerTitle = if (isCompact) "" else "全部金曲 · ${filteredSongs.size} 首",
-                                headerHint = if (isCompact) "" else if (clickPlaysImmediately) "点击立即开唱 · 长按更多操作" else "点击加入歌单 · 长按更多操作",
-                                songs = filteredSongs,
-                                columns = allSongsColumns,
-                                queuedBvidCounts = queuedBvidCounts,
-                                onSongClick = { song ->
-                                    if (clickPlaysImmediately && song.pageCount <= 1) {
-                                        onPlayNow(song, null)
-                                    } else {
-                                        onSongClick(song, true)
-                                    }
-                                },
-                                onSongLongClick = { song -> actionMenuSong = song }
-                            )
-                        }
                     }
                 }
+
+                Spacer(Modifier.height(12.dp))
+
+                // 3. Bottom Classic KTV Control Dock
+                HallBottomControlDock(
+                    uiState = uiState,
+                    isPlaying = isPlaying,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onReplay = onReplay,
+                    onNextSong = onNextSong,
+                    onOpenFullscreen = onOpenFullscreen
+                )
             }
 
-            Spacer(Modifier.height(12.dp))
-
-            // 3. Bottom Classic KTV Control Dock
-            HallBottomControlDock(
-                uiState = uiState,
-                isPlaying = isPlaying,
-                onTogglePlayPause = onTogglePlayPause,
-                onReplay = onReplay,
-                onNextSong = onNextSong,
-                onOpenFullscreen = onOpenFullscreen
-            )
-        }
-
-        // KTV Toast Notification
-        AnimatedVisibility(
-            visible = !uiState.toastMessage.isNullOrBlank(),
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 74.dp)
-        ) {
-            Row(
+            // KTV Toast Notification (bottom-center above dock so it never covers section headers)
+            AnimatedVisibility(
+                visible = !uiState.toastMessage.isNullOrBlank(),
+                enter = slideInVertically { it / 2 } + fadeIn(),
+                exit = slideOutVertically { it / 2 } + fadeOut(),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(KtvColors.SurfaceElevated)
-                    .border(1.dp, KtvColors.Gold, RoundedCornerShape(50))
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = if (isCompact) 74.dp else 88.dp)
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(KtvColors.Gold)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = uiState.toastMessage.orEmpty(),
-                    color = KtvColors.TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xF2141822))
+                        .border(1.dp, KtvColors.BorderHighlight, RoundedCornerShape(50))
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(KtvColors.Gold)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = uiState.toastMessage.orEmpty(),
+                        color = KtvColors.TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -706,7 +727,8 @@ private fun HallTopBar(
                 KtvFocusableSurface(
                     onClick = onOpenFullscreen,
                     shape = RoundedCornerShape(10.dp),
-                    containerColor = KtvColors.GoldMuted,
+                    containerColor = Color(0xFF211C12),
+                    focusedContainerColor = Color(0xFF2E2618),
                     unfocusedBorderColor = KtvColors.BorderHighlight,
                     focusBorderColor = KtvColors.Gold,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
@@ -726,7 +748,7 @@ private fun HallTopBar(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(160.dp)
+                            modifier = Modifier.width(168.dp)
                         )
                     }
                 }
@@ -771,11 +793,11 @@ private fun HallLeftRail(
 ) {
     Column(
         modifier = Modifier
-            .width(if (compact) 58.dp else 192.dp)
+            .width(if (compact) 58.dp else 204.dp)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(14.dp))
-            .background(KtvColors.Surface)
-            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xBA090C14))
+            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(16.dp))
             .padding(if (compact) 6.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
@@ -970,7 +992,7 @@ private fun SongGridView(
                 )
                 Text(
                     text = headerHint,
-                    color = KtvColors.TextMuted,
+                    color = KtvColors.TextSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -1144,11 +1166,11 @@ private fun KtvSongCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val scale by animateFloatAsState(if (isFocused) 1.055f else 1f, label = "song_scale")
+    val scale by animateFloatAsState(if (isFocused) 1.035f else 1f, label = "song_scale")
     val borderColor by animateColorAsState(
         when {
             isFocused -> KtvColors.Gold
-            queuedCount > 0 -> KtvColors.Success.copy(alpha = 0.7f)
+            queuedCount > 0 -> KtvColors.Success.copy(alpha = 0.55f)
             else -> KtvColors.Hairline
         },
         label = "song_border"
@@ -1170,96 +1192,105 @@ private fun KtvSongCard(
             ),
         shape = RoundedCornerShape(14.dp),
         color = bgColor,
-        border = BorderStroke(if (isFocused) 3.dp else 0.5.dp, borderColor),
-        shadowElevation = if (isFocused) 10.dp else 0.dp
+        border = BorderStroke(
+            width = if (isFocused) 2.5.dp else if (queuedCount > 0) 1.dp else 0.5.dp,
+            color = borderColor
+        ),
+        shadowElevation = if (isFocused) 12.dp else 0.dp
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .background(KtvColors.BgDeep)
-        ) {
-            AsyncImage(
-                model = song.coverUrl,
-                contentDescription = song.displayTitle,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-
-            // Top-left KTV index badge
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(KtvColors.OverlayDark)
-                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "%03d".format(song.indexNumber),
-                    color = KtvColors.GoldSoft,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    style = TextStyle(fontFeatureSettings = "tnum")
-                )
-            }
-
-            // Top-right queued or multi-P badge
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (song.pageCount > 1) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(KtvColors.OverlayDark)
-                            .border(0.5.dp, KtvColors.BorderHighlight, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "${song.pageCount}P",
-                            color = KtvColors.GoldSoft,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                if (queuedCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(KtvColors.Success)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = if (queuedCount > 1) "已点×$queuedCount" else "已点",
-                            color = KtvColors.BgDeep,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-            }
-
-            // Bottom gradient scrim + title & artist/duration
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color(0xB30E0E10),
-                                Color(0xEE0E0E10)
+                    .aspectRatio(16f / 9f)
+                    .background(KtvColors.BgDeep)
+            ) {
+                AsyncImage(
+                    model = song.coverUrl,
+                    contentDescription = song.displayTitle,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+
+                // Soft bottom feather blending artwork seamlessly into editorial card footer
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(26.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, bgColor)
                             )
                         )
+                )
+
+                // Top-left KTV index badge
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xBA07090E))
+                        .border(0.5.dp, Color(0x28FFFFFF), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "%03d".format(song.indexNumber),
+                        color = KtvColors.GoldSoft,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
-                    .padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 12.dp)
+                }
+
+                // Top-right multi-P / queued badges
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (song.pageCount > 1) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xBA07090E))
+                                .border(0.5.dp, KtvColors.BorderHighlight, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "${song.pageCount}P",
+                                color = KtvColors.GoldSoft,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    if (queuedCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xE80F2A1E))
+                                .border(1.dp, KtvColors.Success.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (queuedCount > 1) "已点×$queuedCount" else "已点",
+                                color = KtvColors.Success,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Editorial footer below artwork: crystal-clear reading on 75-inch TV
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp, vertical = 10.dp)
             ) {
                 Text(
                     text = song.displayTitle,
@@ -1269,7 +1300,7 @@ private fun KtvSongCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1278,7 +1309,7 @@ private fun KtvSongCard(
                     Text(
                         text = song.artist.ifBlank { song.upperName },
                         color = KtvColors.TextSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -1321,9 +1352,9 @@ private fun PinyinSearchView(
                 .width(railWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(14.dp))
-                .background(KtvColors.Surface)
+                .background(Color(0xB80D111A))
                 .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
-                .padding(12.dp)
+                .padding(14.dp)
         ) {
             Text(
                 text = "拼音首字母点歌",
@@ -1452,16 +1483,16 @@ private fun ArtistFilterView(
     onSongClick: (KtvSongItem) -> Unit,
     onSongLongClick: (KtvSongItem) -> Unit
 ) {
-    val artistRailWidth = if (songColumns == 1) 150.dp else 210.dp
+    val artistRailWidth = if (songColumns == 1) 150.dp else 218.dp
     Row(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .width(artistRailWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(14.dp))
-                .background(KtvColors.Surface)
+                .background(Color(0xB80D111A))
                 .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
-                .padding(10.dp)
+                .padding(12.dp)
         ) {
             Text(
                 text = "歌手 / UP主 (${artists.size})",
@@ -1469,7 +1500,7 @@ private fun ArtistFilterView(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1479,13 +1510,14 @@ private fun ArtistFilterView(
                     KtvFocusableSurface(
                         onClick = { onSelectArtist(null) },
                         selected = selectedArtist == null,
+                        selectedBorderColor = KtvColors.BorderHighlight,
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
                         modifier = Modifier.fillMaxWidth()
-                    ) {
+                    ) { isFocused ->
                         Text(
                             text = "全部歌手",
-                            color = if (selectedArtist == null) KtvColors.Gold else KtvColors.TextPrimary,
+                            color = if (isFocused) KtvColors.Gold else if (selectedArtist == null) KtvColors.GoldSoft else KtvColors.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1496,10 +1528,11 @@ private fun ArtistFilterView(
                     KtvFocusableSurface(
                         onClick = { onSelectArtist(artist) },
                         selected = isSelected,
+                        selectedBorderColor = KtvColors.BorderHighlight,
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
                         modifier = Modifier.fillMaxWidth()
-                    ) {
+                    ) { isFocused ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1507,7 +1540,7 @@ private fun ArtistFilterView(
                         ) {
                             Text(
                                 text = artist,
-                                color = if (isSelected) KtvColors.Gold else KtvColors.TextPrimary,
+                                color = if (isFocused) KtvColors.Gold else if (isSelected) KtvColors.GoldSoft else KtvColors.TextPrimary,
                                 fontSize = 13.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1516,7 +1549,7 @@ private fun ArtistFilterView(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "$count",
-                                color = if (isSelected) KtvColors.GoldSoft else KtvColors.TextMuted,
+                                color = if (isSelected || isFocused) KtvColors.GoldSoft else KtvColors.TextMuted,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = TextStyle(fontFeatureSettings = "tnum")
@@ -1770,30 +1803,32 @@ private fun HallBottomControlDock(
     onNextSong: () -> Unit,
     onOpenFullscreen: () -> Unit
 ) {
+    val current = uiState.currentEntry
+    val hasCurrent = current != null
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(KtvColors.Surface)
-            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xD90A0D14))
+            .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        val current = uiState.currentEntry
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(KtvColors.SurfaceElevated)
                     .border(
-                        width = if (current != null && isPlaying) 1.dp else 0.5.dp,
-                        color = if (current != null && isPlaying) KtvColors.Gold else KtvColors.Hairline,
-                        shape = RoundedCornerShape(8.dp)
+                        width = if (hasCurrent && isPlaying) 1.dp else 0.5.dp,
+                        color = if (hasCurrent && isPlaying) KtvColors.Gold else KtvColors.Hairline,
+                        shape = RoundedCornerShape(9.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -1809,7 +1844,7 @@ private fun HallBottomControlDock(
                         imageVector = Icons.Rounded.LibraryMusic,
                         contentDescription = null,
                         tint = KtvColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1827,17 +1862,17 @@ private fun HallBottomControlDock(
                         Text(
                             text = current.effectiveTitle,
                             color = KtvColors.TextPrimary,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(Modifier.height(1.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${current.song.artist.ifBlank { current.song.upperName }}  ·  下一首：${uiState.nextEntry?.effectiveTitle ?: "无"}",
-                        color = KtvColors.TextMuted,
-                        fontSize = 11.sp,
+                        color = KtvColors.TextSecondary,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1845,13 +1880,13 @@ private fun HallBottomControlDock(
                     Text(
                         text = "尚未点歌",
                         color = KtvColors.TextPrimary,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = "从上方曲库选择歌曲开始演唱",
                         color = KtvColors.TextMuted,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -1863,16 +1898,19 @@ private fun HallBottomControlDock(
             DockControlButton(
                 icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 label = if (isPlaying) "暂停" else "播放",
+                muted = !hasCurrent,
                 onClick = onTogglePlayPause
             )
             DockControlButton(
                 icon = Icons.Rounded.Replay,
                 label = "重唱",
+                muted = !hasCurrent,
                 onClick = onReplay
             )
             DockControlButton(
                 icon = Icons.Rounded.SkipNext,
                 label = "切歌",
+                muted = !hasCurrent,
                 onClick = onNextSong
             )
             if (current != null) {
@@ -1892,26 +1930,40 @@ private fun DockControlButton(
     icon: ImageVector,
     label: String,
     highlight: Boolean = false,
+    muted: Boolean = false,
     onClick: () -> Unit
 ) {
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        containerColor = if (highlight) KtvColors.GoldMuted else KtvColors.SurfaceElevated,
+        containerColor = when {
+            highlight -> Color(0xFF211C12)
+            muted -> Color(0xFF131720)
+            else -> KtvColors.SurfaceElevated
+        },
+        focusedContainerColor = if (highlight) Color(0xFF2E2618) else KtvColors.SurfaceFocused,
         unfocusedBorderColor = if (highlight) KtvColors.BorderHighlight else KtvColors.Hairline,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)
     ) { isFocused ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                tint = when {
+                    isFocused || highlight -> KtvColors.Gold
+                    muted -> KtvColors.TextMuted
+                    else -> KtvColors.TextPrimary
+                },
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(5.dp))
             Text(
                 text = label,
-                color = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                color = when {
+                    isFocused || highlight -> KtvColors.Gold
+                    muted -> KtvColors.TextMuted
+                    else -> KtvColors.TextPrimary
+                },
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1931,27 +1983,54 @@ private fun MultiPartPickerDialog(
         Column(
             modifier = Modifier
                 .width(640.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(KtvColors.BgStage)
-                .border(1.5.dp, KtvColors.Gold.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                .padding(22.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFA0C0F17))
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0x70E2BE53), Color(0x22FFFFFF), Color(0x14FFFFFF))
+                    ),
+                    shape = RoundedCornerShape(22.dp)
+                )
+                .padding(24.dp)
         ) {
-            Text(
-                text = "${state.song.displayTitle}（共 ${state.song.pageCount} P）",
-                color = KtvColors.Gold,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = state.song.displayTitle,
+                    color = KtvColors.TextPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF1F1B12))
+                        .border(0.5.dp, KtvColors.BorderHighlight, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "共 ${state.song.pageCount} P",
+                        color = KtvColors.GoldSoft,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
 
             when {
                 state.isLoading -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(220.dp),
+                            .height(140.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(color = KtvColors.Gold)
@@ -1969,74 +2048,120 @@ private fun MultiPartPickerDialog(
                             onClick = { onQueueAll(false) },
                             shape = RoundedCornerShape(10.dp),
                             containerColor = KtvColors.SurfaceElevated,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
-                        ) {
-                            Text("全部分P加入歌单", color = KtvColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) { isFocused ->
+                            Text(
+                                text = "全部分P加入歌单",
+                                color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                         KtvFocusableSurface(
                             onClick = { onQueueAll(true) },
                             shape = RoundedCornerShape(10.dp),
-                            containerColor = KtvColors.GoldMuted,
+                            containerColor = Color(0xFF211C12),
+                            focusedContainerColor = Color(0xFF2E2618),
                             unfocusedBorderColor = KtvColors.BorderHighlight,
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+                            focusBorderColor = KtvColors.Gold,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Text("从P1开始全连播", color = KtvColors.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    tint = KtvColors.Gold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = "从P1开始全连播",
+                                    color = KtvColors.GoldSoft,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
 
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.height(260.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
                     ) {
                         items(state.parts, key = { it.cid }) { part ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(KtvColors.Surface)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "P${part.page}",
-                                    color = KtvColors.Gold,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.width(40.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(KtvColors.SurfaceElevated)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "P${part.page}",
+                                        color = KtvColors.GoldSoft,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = part.partTitle,
                                     color = KtvColors.TextPrimary,
                                     fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = SongTitleParser.formatDuration(part.durationSec),
                                     color = KtvColors.TextMuted,
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
                                 )
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(12.dp))
                                 KtvFocusableSurface(
                                     onClick = { onAddPart(part) },
                                     shape = RoundedCornerShape(8.dp),
                                     containerColor = KtvColors.SurfaceElevated,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Text("点歌", color = KtvColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                                ) { isFocused ->
+                                    Text(
+                                        text = "点歌",
+                                        color = if (isFocused) KtvColors.Gold else KtvColors.TextPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(8.dp))
                                 KtvFocusableSurface(
                                     onClick = { onPlayPartNow(part) },
                                     shape = RoundedCornerShape(8.dp),
-                                    containerColor = KtvColors.SurfaceElevated,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    containerColor = Color(0xFF211C12),
+                                    focusedContainerColor = Color(0xFF2E2618),
+                                    unfocusedBorderColor = KtvColors.BorderHighlight,
+                                    focusBorderColor = KtvColors.Gold,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                                 ) {
-                                    Text("立即唱", color = KtvColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "立即唱",
+                                        color = KtvColors.GoldSoft,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -2044,14 +2169,20 @@ private fun MultiPartPickerDialog(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 KtvFocusableSurface(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
-                ) {
-                    Text("关闭", color = KtvColors.TextSecondary, fontSize = 14.sp)
+                    containerColor = KtvColors.SurfaceElevated,
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 9.dp)
+                ) { isFocused ->
+                    Text(
+                        text = "关闭",
+                        color = if (isFocused) KtvColors.Gold else KtvColors.TextSecondary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }

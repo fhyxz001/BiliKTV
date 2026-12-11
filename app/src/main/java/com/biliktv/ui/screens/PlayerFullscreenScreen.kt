@@ -296,8 +296,10 @@ fun PlayerFullscreenScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // 2. Classic Top KTV Marquee Bar (shown on HUD open OR during song-switch banner)
-        val showTopBar = hudVisible || !uiState.bannerNotification.isNullOrBlank()
+        // 2. Classic Top KTV Marquee Bar (hidden while queue drawer or quality picker is open)
+        val showTopBar = !showQueueDrawer &&
+            !showQualityDialog &&
+            (hudVisible || !uiState.bannerNotification.isNullOrBlank())
         AnimatedVisibility(
             visible = showTopBar,
             enter = fadeIn(),
@@ -309,17 +311,27 @@ fun PlayerFullscreenScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xCC0E0E10), Color.Transparent)
+                            0.0f to Color(0xEB05070C),
+                            0.55f to Color(0xA605070C),
+                            1.0f to Color.Transparent
                         )
                     )
-                    .padding(horizontal = 32.dp, vertical = 18.dp),
+                    .padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = 36.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xC8080A10))
+                        .border(0.5.dp, Color(0x28FFFFFF), RoundedCornerShape(50))
+                        .padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(50))
                             .background(KtvColors.Gold)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
@@ -330,12 +342,12 @@ fun PlayerFullscreenScreen(
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = uiState.bannerNotification
                             ?: "《${uiState.currentEntry?.effectiveTitle.orEmpty()}》",
                         color = KtvColors.TextPrimary,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -347,9 +359,9 @@ fun PlayerFullscreenScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(KtvColors.SurfaceGlass)
-                        .border(0.5.dp, KtvColors.Hairline, RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .background(Color(0xD9080A10))
+                        .border(0.5.dp, Color(0x28FFFFFF), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -504,10 +516,12 @@ fun PlayerFullscreenScreen(
                     .focusProperties { canFocus = hudVisible && !showQueueDrawer && !showQualityDialog }
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xE60E0E10))
+                            0.0f to Color.Transparent,
+                            0.36f to Color(0xC205070C),
+                            1.0f to Color(0xF505070C)
                         )
                     )
-                    .padding(horizontal = 32.dp, vertical = 18.dp)
+                    .padding(start = 32.dp, end = 32.dp, top = 34.dp, bottom = 22.dp)
             ) {
                 val safeDuration = durationMs.coerceAtLeast(1L)
                 val progress = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
@@ -669,12 +683,12 @@ fun PlayerFullscreenScreen(
 
             Column(
                 modifier = Modifier
-                    .width(420.dp)
+                    .width(440.dp)
                     .fillMaxHeight()
-                    .background(Color(0xEB141417))
-                    .border(1.dp, KtvColors.Hairline)
+                    .background(Color(0xF70A0D14))
+                    .border(0.5.dp, Color(0x2EFFFFFF))
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .padding(20.dp)
+                    .padding(22.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -683,13 +697,14 @@ fun PlayerFullscreenScreen(
                 ) {
                     Text(
                         text = "已点歌单 (${uiState.queue.size})",
-                        color = KtvColors.Gold,
+                        color = KtvColors.GoldSoft,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     KtvFocusableSurface(
                         onClick = { showQueueDrawer = false },
                         shape = CircleShape,
+                        containerColor = KtvColors.SurfaceElevated,
                         contentPadding = PaddingValues(8.dp),
                         modifier = Modifier.focusRequester(closeButtonFocusRequester)
                     ) {
@@ -715,7 +730,7 @@ fun PlayerFullscreenScreen(
                 } else {
                     LazyColumn(
                         state = listState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         itemsIndexed(uiState.queue, key = { _, e -> e.queueId }) { idx, entry ->
@@ -724,30 +739,32 @@ fun PlayerFullscreenScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(if (isCurrent) KtvColors.SurfaceElevated else KtvColors.Surface)
                                     .border(
                                         width = if (isCurrent) 1.dp else 0.5.dp,
-                                        color = if (isCurrent) KtvColors.Gold else KtvColors.Hairline,
-                                        shape = RoundedCornerShape(10.dp)
+                                        color = if (isCurrent) KtvColors.BorderHighlight else KtvColors.Hairline,
+                                        shape = RoundedCornerShape(12.dp)
                                     )
-                                    .padding(10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isCurrent) "▶ ${entry.effectiveTitle}" else "${idx + 1}. ${entry.effectiveTitle}",
-                                        color = if (isCurrent) KtvColors.Gold else KtvColors.TextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        color = if (isCurrent) KtvColors.GoldSoft else KtvColors.TextPrimary,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = entry.song.artist,
                                         color = KtvColors.TextSecondary,
                                         fontSize = 12.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Spacer(Modifier.width(6.dp))
@@ -891,8 +908,9 @@ private fun PlayerHudButton(
     KtvFocusableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        containerColor = if (highlight) KtvColors.GoldMuted else Color(0xCC18181B),
-        unfocusedBorderColor = if (highlight) KtvColors.BorderHighlight else KtvColors.Hairline,
+        containerColor = if (highlight) Color(0xEB231E13) else Color(0xEB121620),
+        focusedContainerColor = if (highlight) Color(0xF5302718) else Color(0xF5212736),
+        unfocusedBorderColor = if (highlight) KtvColors.BorderHighlight else Color(0x38FFFFFF),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
         modifier = modifier
     ) { isFocused ->
@@ -900,13 +918,13 @@ private fun PlayerHudButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                tint = if (isFocused || highlight) KtvColors.GoldSoft else KtvColors.TextPrimary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
-                color = if (isFocused || highlight) KtvColors.Gold else KtvColors.TextPrimary,
+                color = if (isFocused || highlight) KtvColors.GoldSoft else KtvColors.TextPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
