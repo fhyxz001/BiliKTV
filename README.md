@@ -1,5 +1,7 @@
 # BiliKTV 点歌台 (Android TV)
 
+友情链接：[LINUX DO](https://linux.do)
+
 专为电视 / 电视盒子大屏横屏设计的哔哩哔哩（B站）收藏夹 KTV 点歌播放应用。
 
 ## 核心功能
